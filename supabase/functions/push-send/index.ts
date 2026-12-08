@@ -4,13 +4,15 @@
 
 import postgres from "npm:postgres@3.4.7";
 import webpush from "npm:web-push@3.6.7";
-import { json, requireUser } from "../_shared/http.ts";
+import { json, preflight, requireUser } from "../_shared/http.ts";
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 2, idle_timeout: 20 });
 
 type Sub = { id: string; endpoint: string; p256dh: string; auth: string };
 
 Deno.serve(async (req) => {
+  const pre = preflight(req);
+  if (pre) return pre;
   if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
   const user = await requireUser(req);
   if (!user) return json(401, { error: "unauthorized" });

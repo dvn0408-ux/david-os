@@ -3,11 +3,13 @@
 // Both need the signed-in user's token.
 
 import postgres from "npm:postgres@3.4.7";
-import { json, requireUser } from "../_shared/http.ts";
+import { json, preflight, requireUser } from "../_shared/http.ts";
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 2, idle_timeout: 20 });
 
 Deno.serve(async (req) => {
+  const pre = preflight(req);
+  if (pre) return pre;
   const user = await requireUser(req);
   if (!user) return json(401, { error: "unauthorized" });
 
