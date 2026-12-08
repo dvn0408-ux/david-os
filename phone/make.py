@@ -177,13 +177,17 @@ class Builder:
                          "WFInput": attachment(input_attachment)})
 
     def append_file(self, path, input_attachment):
+        # The content is a text field, so it takes an inline token, not a bare
+        # attachment: with an attachment the field stays empty and the action
+        # writes nothing (found with a probe on macOS 26, 8 December).
         return self.add("is.workflow.actions.file.append",
                         {"WFFileStorageService": "iCloud Drive", "WFFilePath": path,
-                         "WFAppendOnNewLine": True, "WFInput": attachment(input_attachment)})
+                         "WFAppendOnNewLine": True, "WFInput": token([input_attachment])})
 
     def delete_file(self, input_attachment):
         return self.add("is.workflow.actions.file.delete",
-                        {"WFInput": attachment(input_attachment), "WFDeleteImmediatelyDelete": True})
+                        {"WFInput": attachment(input_attachment), "WFDeleteImmediatelyDelete": True,
+                         "WFDeleteFileConfirmDeletion": False})
 
     def to_dict(self, input_attachment, name=None):
         return self.add("is.workflow.actions.detect.dictionary", {"WFInput": attachment(input_attachment)}, name)
@@ -233,6 +237,18 @@ class Builder:
         if output_attachment is not None:
             p["WFOutput"] = attachment(output_attachment)
         return self.add("is.workflow.actions.output", p)
+
+    def now(self, name=None):
+        return self.add("is.workflow.actions.date", {"WFDateActionMode": "Current Date"}, name)
+
+    def format_date(self, input_attachment, fmt=STAMP, name=None):
+        # The inline "Current Date" token with a custom format renders empty
+        # on macOS 26 (seen 8 December), so the stamp is made by two actions.
+        # The date goes in under WFDate as an inline token; WFInput leaves the
+        # field empty and the output blank (probe 3, 8 December).
+        return self.add("is.workflow.actions.format.date",
+                        {"WFDate": token([input_attachment]), "WFDateFormatStyle": "Custom",
+                         "WFDateFormat": fmt}, name)
 
     def dictionary_action(self, items, name=None):
         return self.add("is.workflow.actions.dictionary", {"WFItems": dictionary(items)}, name)
@@ -284,7 +300,9 @@ def dos_log():
     b.otherwise(g)
     b.set_var("PayloadJSON", out(payload, "Dictionary Value"))
     b.end_if(g)
-    line = b.text(['{"kind":"', out(kind, "Dictionary Value"), '","occurred_at":"', current_date(),
+    when = b.now("Now")
+    stamp = b.format_date(out(when, "Date"), STAMP, "Stamp")
+    line = b.text(['{"kind":"', out(kind, "Dictionary Value"), '","occurred_at":"', out(stamp, "Formatted Date"),
                    '","payload":', var("PayloadJSON"), '}'], "Line")
     b.append_file(QUEUE, out(line, "Text"))
     reply = b.run("DOS Flush", None, "Reply")
