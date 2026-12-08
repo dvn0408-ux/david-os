@@ -52,4 +52,3 @@ Every open decision is here, each with a default. If David has not answered by t
 | --- | --- | --- |
 | 34 | The final name | "David OS" is a placeholder |
 | 35 | A GP mental health plan | Optional task in the spec |
-| 40 | One line on the paper card for a bad night: Lifeline 13 11 14 | Yes. Not a quit service, and costs nothing |

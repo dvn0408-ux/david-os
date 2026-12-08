@@ -337,8 +337,8 @@ Do these in order.
 
 1. **Stop using it.** Done in 1.6.
 2. **Keep its history.** Finish 5.1 and confirm the Westpac transactions are in PocketSmith.
-3. **Save the statements.** In Westpac online banking, open the card, then Statements, and download every month of 2026 as a PDF.
-4. **Move every recurring charge to NAB.** Once the history is loaded, Claude Code lists every merchant that has charged the Westpac card more than once. Change the card at each. Check these whether or not they are on the list: Apple (**Settings > [your name] > Payment & Shipping**), Uber and Uber Eats, Amazon, streaming, your phone bill, the gym, tolls, PlayStation.
+3. **Save the statements.** Only you can sign in to the bank, so this part is yours. In Westpac online banking, open the card, then Statements, and download every month of 2026 as a PDF. Also export the card's transactions for 2026 as a CSV if the site offers it. Put them in the folder `private/westpac/` inside `~/Developer/david-os`: it is ignored by git, so it never leaves the Mac.
+4. **Move every recurring charge to NAB.** Claude Code reads that folder and gives you the list of every merchant that charged the card more than once. The card change at each merchant is yours: Claude never types a card number anywhere. Check these whether or not they are on the list: Apple (**Settings > [your name] > Payment & Shipping**), Uber and Uber Eats, Amazon, streaming, your phone bill, the gym, tolls, PlayStation.
 5. **Check what ends with the card.** Travel insurance on a trip booked with it, or an extended warranty on something bought with it, stops at closure. If a trip is booked on it, close the card after the trip or arrange other cover first.
 6. **Wait 3 to 5 days** for pending purchases to settle.
 7. **Pay it to zero.** In the Westpac app, pay the full current balance, not the statement balance.
@@ -401,17 +401,9 @@ With Claude Code, confirm three things work on your phone:
 2. The 9pm clean tap works, and the morning confirmation shows up when you stop the alarm. The 9pm tap means "clean so far"; stopping the 7:30am alarm asks you to confirm last night with one tap, and only a confirmed day counts.
 3. The 10:15pm dock alert arrived on Friday and Saturday night. The app lists them under Alerts.
 
-Re-check the same three on Monday 14 December at 6pm. If any does not work, the quit date does not move. Use the card below instead and tell Claude Code.
+Re-check the same three on Monday 14 December at 6pm. If any does not work, the quit date does not move, and the fallback below is already on the phone.
 
-**The paper version.** Write this on a card and keep it by the phone dock:
-
-> A craving peaks and fades in about 10 minutes.
-> 1. Name the need: calm, escape, stimulation, bored, or reward.
-> 2. Start a 10-minute timer.
-> 3. Do one thing for that need. Calm: walk, music, shower. Escape: a book, a podcast walk. Stimulation: the gym, a hard problem. Bored: the next thing on the list.
-> 4. When the timer ends, write down: passed or not.
-> If I slip: what happened, what I needed, what I do next time. Back on plan at the next block.
-> A bad night: Ellie, or Lifeline 13 11 14.
+**The fallback is built in, not on paper** (decided 8 December). DOS Craving does its whole job with no network and no server: the need menu, your why line, the replacement list and the 10-minute timer all run on the phone, and the log is queued until the phone is back online. The only thing a dead server costs you is the 10-minute follow-up alert, which the Clock timer covers. Nothing to write out, nothing to carry.
 
 ### 6.6 Monday 14 December, evening
 

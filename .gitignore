@@ -16,3 +16,6 @@ supabase/.branches/
 
 # Unsigned shortcut builds
 phone/build/
+
+# David's own files that never leave the Mac
+private/
