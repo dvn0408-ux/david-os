@@ -70,6 +70,8 @@ insert into ledger.event_kind (kind, area, default_tier, sources, payload_schema
   ledger._obj('{substance}', '{"substance":{"enum":["weed","vape","other"]},
     "what":{"type":"string","maxLength":2000},"need":{"type":"string","maxLength":100},
     "next_time":{"type":"string","maxLength":500}}'), null, 'Slip protocol'),
+('nrt.used', 'clean', 'self_reported', '{iphone,app}',
+  ledger._obj('{}', '{"form":{"enum":["patch","gum","lozenge","spray","inhaler","prescribed"]}}'), null, 'Nicotine replacement. Allowed; never a slip'),
 ('boredom.done', 'clean', 'self_reported', '{iphone,app}',
   ledger._obj('{minutes}', '{"minutes":{"type":"number","minimum":0,"maximum":120}}'), null, null),
 

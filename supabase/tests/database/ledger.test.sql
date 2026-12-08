@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(41);
+select plan(42);
 
 insert into ops.device (id, name, source, key_hash, revoked_at) values
   ('00000000-0000-0000-0000-000000000001', 'test-iphone',  'iphone', repeat('a', 64), null),
@@ -122,6 +122,9 @@ select is(pg_temp.phone(pg_temp.one('alarm.stopped', '2026-12-16T07:32:00+10:00'
 select is(pg_temp.phone(pg_temp.one('alarm.stopped', '2026-12-16T07:33:00+10:00', '{}',
             '{"supersedes":"00000000-0000-0000-0000-00000000dead"}')) -> 'rejected' -> 0 ->> 'reason',
           'supersedes_not_found', 'a correction of a missing line is rejected');
+
+select is(pg_temp.app(pg_temp.one('nrt.used', '2026-12-16T07:00:00+10:00', '{"form":"patch"}')) -> 'accepted',
+          '1'::jsonb, 'nicotine replacement is its own kind, never a slip');
 
 -- A replaced phone keeps its name
 select lives_ok($$insert into ops.device (name, source, key_hash) values ('test-revoked', 'iphone', repeat('d', 64))$$,

@@ -23,6 +23,7 @@ Every open decision is here, each with a default. If David has not answered by t
 | 13 | How his employer appears on the ubank statement, to recognise pay | Find the largest regular credit in the 90-day history and ask him to confirm |
 | 14 | NAB card: statement day, due day, and whether autopay is on | Ask on the Setup screen |
 | 15 | What vapes and weed cost him a week, for "money not spent" | Unmeasured until he says |
+| 36 | Alerts on the Lock Screen and in Mac banners: previews only when unlocked, neutral titles, nothing shown while screen-sharing? | Yes, set at install. VERIFY macOS hides banners during screen sharing |
 
 ## Slice 1b
 
@@ -32,6 +33,9 @@ Every open decision is here, each with a default. If David has not answered by t
 | 17 | Every event from 20 December to 2 January: who, where, his role, his line, leave time, alcohol cap | He enters them in the app; the RUNBOOK has the prompt |
 | 18 | The PlayStation's weekly limit, and how its time is logged | He names the hours. An NFC sticker on the console: tap to start, tap to stop |
 | 19 | The TV in the bedroom: move it, or a timer plug that cuts power at 10:15pm? | Timer plug |
+| 37 | Start the event plan at 15 December, not 20, to cover work Christmas events, with week one's alcohol cap at zero? | Yes |
+| 38 | NAB in December: with Westpac closing, all spending lands on a $6,000 limit before autopay starts. Pay it down mid-cycle from ubank, and keep Up in Wallet as the backup? | Yes to both. Money shows NAB's available credit |
+| 39 | Before closing Westpac: does anything rely on the card (travel insurance on a booked trip, an extended warranty on something bought with it)? | He checks. The runbook has the step |
 
 ## Slice 2
 
@@ -63,3 +67,4 @@ Every open decision is here, each with a default. If David has not answered by t
 | --- | --- | --- |
 | 34 | The final name | "David OS" is a placeholder |
 | 35 | A GP mental health plan | Optional task in the spec |
+| 40 | One line on the paper card for a bad night: Lifeline 13 11 14 | Yes. Not a quit service, and costs nothing |

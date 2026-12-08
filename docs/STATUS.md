@@ -1,8 +1,8 @@
 # Status
 
-Updated 8 December 2026 at handover, by Claude in chat. Claude Code rewrites this file at the end of every session.
+Updated 8 December 2026, 7:00pm, by Claude Code in session one (in progress). Rewritten at the end of every session.
 
-**Nothing is built. Nothing has been created or deployed.**
+**Nothing is served on David's phone yet.** The ledger exists and is proven on the Mac. The real database does not exist yet.
 
 | | |
 | --- | --- |
@@ -10,37 +10,52 @@ Updated 8 December 2026 at handover, by Claude in chat. Claude Code rewrites thi
 | Days lived on the system | 0 |
 | Events a day | 0 |
 | Nudges acted on | 0 |
-| Current slice | 1, "The ledger is alive", due Sunday 13 December |
-| Next session | Session one: prove the four platform bets (brief, section 4) |
+| Current slice | 1, "The ledger is alive", due Sunday 13 December. Built in the order below |
+| Next | David creates the database (RUNBOOK 3.4); link, deploy, prove remotely; then the Vercel skeleton |
+
+## Build order (decided 8 December, so the 14 December gate passes)
+
+| When | What reaches the phone |
+| --- | --- |
+| Tue 8 Dec | Ledger, ingest and the device key, proven from the Mac. Real database created |
+| Wed 9 Dec | iPhone on iOS 27.2. DOS Config, Log, Flush on the phone; bets 1 and 4 (triggers, import, offline queue) |
+| Thu 10 Dec | Skeleton app installed at its permanent address, signed in, push canary (bet 2). Cut-off 12pm: if a signed shortcut with a trigger has not imported and fired, the four gate shortcuts are hand-built on the Mac |
+| Fri 11 Dec | DOS Craving on the Action Button with the 10-minute follow-up push. Clean tap and morning confirmation. 10:15pm dock alert live for the first real night |
+| Sat 12 to Sun 13 Dec | Today screen, Inbox, Money from Apple Pay taps (bet 3). Sun 6pm: the quit-day check |
+| Mon 14 Dec | 6pm re-check. Devices leave the house |
+| 16 to 19 Dec | PocketSmith, bank-alert capture rate, three-sighting matching, Timeline, Setup proof, design round and photo tour |
 
 ## Waiting on David
 
-1. "go ahead" to create the GitHub repository, the Supabase project (about US$10 a month, approved in principle on 8 December) and the Vercel project.
-2. His call on updating the iPhone to iOS 27.2 or later before the phone pack is installed (recommended), or staying on iOS 26.6.2.
-3. The session-one questions in `docs/OPEN_QUESTIONS.md`.
+1. Part 1 of the runbook tonight: charger out of the bedroom, the 7:30am alarm, the Screen Time limit, NAB as the default card.
+2. Create the Supabase project `david-os` in Sydney (RUNBOOK 3.4, about US$10 a month, approved on 8 December) and paste its Project ID into the session. Then type the database password once when the link command asks.
+3. Wednesday morning: the iOS 27 update (RUNBOOK Part 2), after the alarm, never overnight.
 
 ## Done so far
 
-- 8 Dec: spec, build brief v0.2, runbook and this folder handed over.
+- 8 Dec: handover committed. Private repository `david-os` on GitHub (`dvn0408-ux`). Session-one questions answered and recorded in DECISIONS.
+- 8 Dec: append-only ledger (`ledger.event`, trigger blocks update, delete and truncate for every role), the event-kind registry with a JSON schema per kind, `ledger.ingest` (device key, validation, idempotency, 4am day key, future stamps, per-event rejection, raw bodies kept 90 days), the `ingest` edge function. 42 database checks and a 12-request HTTP proof pass locally, and each fails when its protection is removed.
+- 8 Dec: `scripts/set-secret.sh` (hidden input, declared names only, project guard), `scripts/new-device.sh` (key to the clipboard, hash in the database, revoke), `scripts/prove-ingest.sh` (local and remote).
+- 8 Dec: an independent review of the whole plan: 31 findings. The decisions taken from it are in DECISIONS; the questions for David are in OPEN_QUESTIONS 36 to 40.
 
 ## Files the documents mention that do not exist yet
 
 | File | Written when |
 | --- | --- |
-| `scripts/set-secret.sh` | Session one (brief, section 14) |
-| `.mcp.json`, `.env` | Session one, after David creates the database (brief, section 4) |
-| `docs/PHONE_SETUP.md` | After session one's device tests (brief, section 8.7) |
+| `.mcp.json`, `.env` | Tonight, once David gives the Project ID |
+| `docs/PHONE_SETUP.md` | After Wednesday's device tests (brief, section 8.7) |
 
 ## Dates that do not move
 
 | Date | What |
 | --- | --- |
-| Sun 13 Dec | Slice 1 on his phone |
-| Mon 14 Dec, 9pm | Quit-day gate: craving button, clean tap and the 10:15pm dock alert must work, or the paper fallback is used |
+| Fri 11 Dec | The quit-week path live on the phone |
+| Sun 13 Dec, 6pm | Quit-day gate: craving button, clean tap, dock alert. Re-check Mon 14 Dec, 6pm |
+| Mon 14 Dec, evening | Devices leave the house |
 | Tue 15 Dec | Quit date. Chapter 1 starts |
 | Sat 19 Dec | Slice 1b, "Christmas armour" |
+| Mon 21 Dec | Westpac closure call (fee date 11 January; last safe day Mon 4 Jan) |
 | Tue 22 Dec | Broker decision due. PlayStation back from repair around now |
-| Mon 4 Jan | Last safe day to close the Westpac card (fee date 11 January) |
 | Tue 5 Jan | Slice 2 |
 | Tue 26 Jan | Slice 3. Chapter 1 ends |
 
@@ -48,7 +63,11 @@ Updated 8 December 2026 at handover, by Claude in chat. Claude Code rewrites thi
 
 | # | Bet | Result |
 | --- | --- | --- |
-| 1 | The phone logs events while locked and offline | Not tested |
+| 1 | The phone logs events while locked and offline | Not tested. Server side proven: a late batch lands once with true times |
 | 2 | Web push reaches the installed app | Not tested |
 | 3 | An Apple Pay tap carries merchant and amount for the NAB card | Not tested |
-| 4 | Bank alerts can be captured; automations arrive inside imported shortcuts (iOS 27) | Not tested |
+| 4 | Bank alerts can be captured; automations arrive inside imported shortcuts (iOS 27) | Not tested. Capture is best-effort by decision, never an exit test |
+
+## Local development
+
+`supabase start` runs on ports 55321 to 55329 (another project on this Mac holds the defaults). `supabase test db` runs the database checks; `supabase functions serve` then `scripts/prove-ingest.sh local` proves the endpoint. Scripts are written for the bash 3.2 that ships with macOS.

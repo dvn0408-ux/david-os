@@ -4,6 +4,17 @@ One line each, newest first. A decision that replaces an older one says which. N
 
 | Date | Decision | Decided by |
 | --- | --- | --- |
+| 8 Dec 2026 | No GP visit and no Quitline before the quit date. The app and the paper card are the support | David |
+| 8 Dec 2026 | Clean means no weed and no vaping. Nicotine replacement is allowed, logged as `nrt.used`, never a slip | David |
+| 8 Dec 2026 | The 9pm tap means "clean so far". The day is confirmed by one tap when the 7:30am alarm is stopped. A day not confirmed by noon shows as unconfirmed and the streak does not advance | Claude, at David's request |
+| 8 Dec 2026 | Every device and accessory leaves the house on the evening of Monday 14 December, the night before, not the morning of the 15th | David |
+| 8 Dec 2026 | Build order: the quit-week path first (ledger, DOS Config, Log, Flush and Craving, the charger triggers, push, the craving and clean screens), live on the phone by Friday 11 December. PocketSmith, bank-alert parsing, three-sighting matching and the Timeline move to 16 to 19 December | Claude, so the 14 December gate can pass |
+| 8 Dec 2026 | The quit-day check runs Sunday 13 December at 6pm and is re-checked Monday 14 December at 6pm. It reads the dock alerts actually sent on the nights before | Claude |
+| 8 Dec 2026 | Apple Pay taps are the instant purchase source. Bank alerts are best-effort capture with a visible capture rate, never an exit test | Claude, after reports of the iOS 27 trigger missing alerts |
+| 8 Dec 2026 | The device key is made by `scripts/new-device.sh` in David's own Terminal and goes to the clipboard without being shown. The phone's queue drops only lines the server lists as settled | Claude |
+| 8 Dec 2026 | Dock time is 10:15pm everywhere. The spec and brief said 10:30 and 10:45 | Claude, following the runbook David lives by |
+| 8 Dec 2026 | Vercel functions run in Sydney. Sign-in is an emailed code typed inside the app. Signups close once David's user exists, and every policy names his user id | Claude |
+| 8 Dec 2026 | Local development runs on ports 55321 to 55329, so it never collides with another project on the Mac | Claude |
 | 8 Dec 2026 | One connected place. The David OS app is the only thing David opens day to day. Phone gestures and sensors feed it without opening anything. PocketSmith, Supabase, Vercel, GitHub and Shortcuts are setup-only: when one needs him, the app says so | David |
 | 8 Dec 2026 | Claude Code picks the strongest option on technical choices and says what it picked. David is asked about his life, money and accounts, and before anything that costs money, creates an account or cannot be undone | David |
 | 8 Dec 2026 | The iPhone moves to iOS 27.2 or later on the morning of Wednesday 9 December, before the phone pack (open question 1) | David |

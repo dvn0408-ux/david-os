@@ -15,11 +15,13 @@ Claude Code builds everything. This is the list of things it cannot do for you: 
 
 | Date | What |
 | --- | --- |
-| Tonight, Tue 8 Dec | Part 1 |
-| Wed 9 Dec | Parts 2 and 3: update the iPhone, start the build |
-| By Sun 13 Dec | Parts 4 and 5: phone setup, banks connected |
-| Mon 14 Dec, 9pm | Part 6: quit-day check |
+| Tonight, Tue 8 Dec | Part 1, and create the database (Part 3.4). The build has started |
+| Wed 9 Dec | Part 2: update the iPhone. Then type `phone` for the first device tests |
+| Fri 11 Dec | The quit-week pack on your phone: craving button, clean tap, dock alert (Part 4) |
+| Sun 13 Dec, 6pm | Part 6.5: the quit-day check. Re-check Mon 14 Dec, 6pm |
+| Mon 14 Dec, evening | Every device and accessory leaves the house (Part 6.6) |
 | Tue 15 Dec | Quit date |
+| 16 to 19 Dec | Part 5: banks connected, money on the Money screen |
 | By Sat 19 Dec | Christmas events entered (Part 6.3) |
 | Tue 22 Dec | Broker decision (Part 7.3) |
 | Week of 14 Dec, and no later than Mon 4 Jan | Westpac card closed (Part 5.6). Its fees land on or after 11 January |
@@ -128,33 +130,24 @@ You should see: iOS 27.2 or later, the alarm and the limit unchanged, and the sa
 
 ## Part 3. Start the build (20 minutes)
 
-### 3.1 Put the folder in place (2 min)
+### 3.1 Put the folder in place
 
-1. Download `david-os-handover.zip` from the chat. It goes to your Downloads folder.
-2. Open **Terminal** and paste this line, then press Return:
+Done on 8 December. The folder is `~/Developer/david-os`, and the private repository `david-os` is on GitHub under `dvn0408-ux`. Never unzip the handover into it again.
 
-```
-mkdir -p ~/Developer/david-os && cd ~/Developer/david-os && unzip -o ~/Downloads/david-os-handover.zip && ls -a
-```
+### 3.2 Start Claude Code (1 min)
 
-You should see a list that includes `CLAUDE.md`, `README.md`, `docs` and `scripts`.
-
-If it says the zip cannot be found: type `unzip -o ` with a space after it, drag the zip from Finder into the Terminal window, and press Return.
-
-### 3.2 Start Claude Code (2 min)
-
-1. In the same Terminal window, type `claude` and press Return. If you normally use Claude Code another way, open the folder `~/Developer/david-os` there instead.
+1. Open the **Claude** app, **Code** tab, and open a session in the folder `~/Developer/david-os`. (Or in **Terminal**: `cd ~/Developer/david-os && claude`.)
 2. Type `next` and press Return.
 
 You should see five lines: Served, Broken, This session, Need from David, Risk.
 
 If you see anything else, type: `Read CLAUDE.md and follow the session protocol.`
 
-Every later session starts the same way: `cd ~/Developer/david-os && claude`, then `next`.
+### 3.3 Answer its first questions
 
-### 3.3 Answer its first questions (5 min)
+Answered on 8 December. In every session, say **go ahead** when you agree with what it proposes, and nothing starts before that.
 
-It asks six short questions. Each has a default, so "use the defaults" is a valid answer. Then say **go ahead** when you agree with what it proposes for the session.
+**Your own Terminal tab.** Some commands are yours to run, so the value you type never reaches Claude. Open **Terminal**, then paste `cd ~/Developer/david-os` and press Return once; the commands in this runbook are typed into that window.
 
 ### 3.4 Create the database yourself (5 min, costs about US$10 a month)
 
@@ -211,10 +204,19 @@ You should see: a test alert within a minute.
 
 If none arrives: **Settings > Notifications**, find the app, turn **Allow Notifications** on. Check that no Focus is on.
 
+2. **Settings > Focus > Sleep > Apps**, and add the app to the allowed list, so the 10:15pm alert gets through Wind Down. Claude Code checks with you that a Home Screen app can be allowed there.
+3. **Settings > Notifications > the app > Show Previews > When Unlocked**, so nothing about cravings shows on the Lock Screen.
+
 ### 4.3 Add the shortcuts
 
 1. Claude Code puts the shortcut files on your Mac and tells you to open each one. Click **Add Shortcut** for each.
-2. The first one, **DOS Config**, asks for an address and a key. Claude Code shows the key once, in your Terminal. Copy it on the Mac and paste it on the iPhone: with the same Apple Account on both, copy and paste works across them.
+2. The first one, **DOS Config**, asks for an address and a key. For the key, paste this into your own Terminal tab and press Return:
+
+```
+scripts/new-device.sh make iphone-17-pro
+```
+
+   It puts the key on the clipboard for 10 minutes without showing it to anyone. On the iPhone, hold the key field in DOS Config and tap **Paste**: with the same Apple Account on both, paste works across them. If the phone is ever lost or replaced, `scripts/new-device.sh revoke iphone-17-pro` stops that key.
 3. Wait a minute, then open **Shortcuts** on the iPhone. The shortcuts whose names start with **DOS** should be there.
 4. Each one's automations arrive switched off. Turn each on, and choose **Run Immediately**.
 
@@ -317,7 +319,7 @@ You should see: "NAB Card Autopay" listed against the paying account once it is 
 Your pay lands in ubank, so the buckets live there. Claude Code proposes the amounts from your 90 days of history. Create the accounts now and fund them when you have the numbers.
 
 1. In the ubank app: **Accounts > Add new account > Save**. Create and name four: **Deposit**, **Emergency**, **Trading pot**, **Fun**.
-2. Use the **Bills** account for rent, fixed bills and the card repayment. If you do not have one, add it the same way.
+2. Use the **Bills** account for rent, fixed bills and the card repayment. If you do not have one, add it as a **Bills** account, not a Save account: a direct debit cannot come out of a Save account.
 3. When you have the amounts: set an automatic transfer from Spend to each bucket for the day after pay day.
 
 You should see: each bucket as its own account in PocketSmith after its next sync.
@@ -326,7 +328,9 @@ The system reads these balances. It never moves money.
 
 ### 5.6 Westpac: close the card before 11 January
 
-The $295 card fee was charged on 11 January 2026, so the next one falls on or after 11 January 2027, and the rewards fee rises to $155 on the same date. Aim for the week of 14 December. Monday 4 January is the last safe day.
+The $295 card fee was charged on 11 January 2026, so the next one falls on or after 11 January 2027, and the rewards fee rises to $155 on the same date. Make the call around Monday 21 December, after the first quit week. Monday 4 January is the last safe day.
+
+Until then, every purchase lands on the NAB card's $6,000 limit, and autopay may not have started. Pay NAB down from ubank once mid-month in December, and leave the Up card in Wallet as the backup.
 
 Do these in order.
 
@@ -334,14 +338,15 @@ Do these in order.
 2. **Keep its history.** Finish 5.1 and confirm the Westpac transactions are in PocketSmith.
 3. **Save the statements.** In Westpac online banking, open the card, then Statements, and download every month of 2026 as a PDF.
 4. **Move every recurring charge to NAB.** Once the history is loaded, Claude Code lists every merchant that has charged the Westpac card more than once. Change the card at each. Check these whether or not they are on the list: Apple (**Settings > [your name] > Payment & Shipping**), Uber and Uber Eats, Amazon, streaming, your phone bill, the gym, tolls, PlayStation.
-5. **Wait 3 to 5 days** for pending purchases to settle.
-6. **Pay it to zero.** In the Westpac app, pay the full current balance, not the statement balance.
-7. **Close it.** Call Westpac cards on 1300 651 999 and say:
+5. **Check what ends with the card.** Travel insurance on a trip booked with it, or an extended warranty on something bought with it, stops at closure. If a trip is booked on it, close the card after the trip or arrange other cover first.
+6. **Wait 3 to 5 days** for pending purchases to settle.
+7. **Pay it to zero.** In the Westpac app, pay the full current balance, not the statement balance.
+8. **Close it.** Call Westpac cards on 1300 651 999 and say:
 
    > "Please close my Altitude Qantas Black account ending 9067 today. Confirm the balance is zero, that every Qantas point I have earned will go to my Qantas account, and that no card fee or rewards fee will be charged. Please send me written confirmation."
 
    If they offer to waive the fee to keep you: the reason for closing is fewer card limits before a home loan, so the default answer is no.
-8. **Afterwards.** Remove the card from Wallet. Cut up the plastic. Keep the confirmation email. Check next month for a final statement.
+9. **Afterwards.** Remove the card from Wallet. Cut up the plastic. Keep the confirmation email. Check next month for a final statement: if a few dollars of late interest or a late posting appear, pay them the same day, because an unpaid balance on a closed card can be reported as a missed payment.
 
 You should see: written confirmation of closure dated before 11 January.
 
@@ -357,9 +362,11 @@ Worth knowing: lenders count a card's limit against your borrowing power even at
 
 ## Part 6. Before 15 December
 
-### 6.1 Finish what you have, buy nothing new
+### 6.1 Buy nothing new
 
-Any vape or weed purchase from now is logged as a slip.
+Any vape or weed purchase from now is logged as a slip. What is left leaves the house on the evening of Monday 14 December (6.6).
+
+Clean means no weed and no vaping. Patches, gum or anything a GP prescribes are allowed: the app logs them as NRT, never as a slip.
 
 ### 6.2 Tell Ethan
 
@@ -385,15 +392,15 @@ From slice 1b (due 19 December) the app takes these and reminds you an hour befo
 
 One sentence that appears every time you log a craving. Yours, not a slogan. Give it to Claude Code.
 
-### 6.5 Monday 14 December, 9pm: the check
+### 6.5 Sunday 13 December, 6pm: the check
 
 With Claude Code, confirm three things work on your phone:
 
 1. The Action Button logs a craving and the 10-minute alert arrives.
-2. The clean tap works.
-3. The 10:15pm dock alert arrives.
+2. The 9pm clean tap works, and the morning confirmation shows up when you stop the alarm. The 9pm tap means "clean so far"; stopping the 7:30am alarm asks you to confirm last night with one tap, and only a confirmed day counts.
+3. The 10:15pm dock alert arrived on Friday and Saturday night. The app lists them under Alerts.
 
-If any does not work, the quit date does not move. Use the card below instead and tell Claude Code.
+Re-check the same three on Monday 14 December at 6pm. If any does not work, the quit date does not move. Use the card below instead and tell Claude Code.
 
 **The paper version.** Write this on a card and keep it by the phone dock:
 
@@ -403,10 +410,11 @@ If any does not work, the quit date does not move. Use the card below instead an
 > 3. Do one thing for that need. Calm: walk, music, shower. Escape: a book, a podcast walk. Stimulation: the gym, a hard problem. Bored: the next thing on the list.
 > 4. When the timer ends, write down: passed or not.
 > If I slip: what happened, what I needed, what I do next time. Back on plan at the next block.
+> A bad night: Ellie, or Lifeline 13 11 14.
 
-### 6.6 Tuesday 15 December, morning
+### 6.6 Monday 14 December, evening
 
-Every device, charger, pen and accessory leaves the house. Not into a drawer.
+Every device, charger, pen and accessory leaves the house the night before, not the morning of. Not into a drawer. Vapes hold lithium batteries, so not the kerbside bin: Brisbane City Council's resource recovery centres take them free, or give the lot to Ellie to get rid of. Delete or block any contact that supplies, and leave any group chat that does.
 
 ---
 
