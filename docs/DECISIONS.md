@@ -46,3 +46,9 @@ One line each, newest first. A decision that replaces an older one says which. N
 - 8 Dec: a Home Screen web app can be allowed through the Sleep Focus; David OS is on that list, and its previews show only when unlocked. The VERIFY on RUNBOOK 4.2 is cleared.
 - 8 Dec: no NAB autopay. David pays the full statement by hand when it issues. The app reminds him on statement day and shows the due day on Money, once he gives both days.
 - 8 Dec: purchase alerts are on in the NAB, ubank and CommBank apps.
+- 8 Dec: pause screen for Instagram and TikTok; YouTube has its time counted and no pause (question 7).
+- 8 Dec: spend pause for Uber Eats and every food-delivery or shopping app on the phone: DoorDash, Menulog and Amazon where installed. Any that is not installed is skipped at import (question 8).
+- 8 Dec: no fixed ceiling on pushes. David's rule: as many as are useful. Usefulness is measured: every rule's acted-on rate is on the Alerts screen, and a rule that is rarely acted on is cut. Quiet hours 10:45pm to 7:30am stand, with the 10:15pm dock alert before them and the morning brief at the alarm (question 11).
+- 8 Dec: NAB statement issues on the 6th or 7th of the month, due on the 21st. No autopay. Reminder on the 7th and a "pay by" line on Money until paid (question 14).
+- 8 Dec: weed and vapes cost about $150 a week, combined. "Money not spent" counts from that, tier estimated, from 15 December (question 15).
+- 8 Dec: neutral alert titles, previews only when unlocked, nothing from the app on screen while screen-sharing on the Mac (question 36).

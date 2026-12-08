@@ -6,16 +6,10 @@ Every open decision is here, each with a default. If David has not answered by t
 
 | # | Question | Default |
 | --- | --- | --- |
-| 7 | Which apps get the pause screen, and which are logged only? | Pause: Instagram, TikTok. Logged only: YouTube |
-| 8 | Which food-delivery and shopping apps get the spend pause? | Whichever of Uber Eats, DoorDash, Menulog and Amazon are installed |
 | 9 | Replacements offered for each craving need | The spec's menu: calm (walk, music, shower, slow breathing), escape (book, podcast walk, a project), stimulation (gym, a hard problem, a sales call), bored (the next-thing list), reward (the reward ladder) |
 | 10 | Score weights | The table in the brief, section 10. Clean is 25 of 100 |
-| 11 | Attention budget and quiet hours | 8 pushes a day; quiet from 10:45pm to 7:30am |
 | 12 | The look: its own identity, or the trading platform's visual system? | Its own identity, the same design laws |
 | 13 | How his employer appears on the ubank statement, to recognise pay | Find the largest regular credit in the 90-day history and ask him to confirm |
-| 14 | NAB card: statement day, due day, and whether autopay is on | Ask on the Setup screen |
-| 15 | What vapes and weed cost him a week, for "money not spent" | Unmeasured until he says |
-| 36 | Alerts on the Lock Screen and in Mac banners: previews only when unlocked, neutral titles, nothing shown while screen-sharing? | Yes, set at install. VERIFY macOS hides banners during screen sharing |
 
 ## Slice 1b
 
