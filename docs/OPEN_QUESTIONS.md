@@ -2,12 +2,6 @@
 
 Every open decision is here, each with a default. If David has not answered by the time it is needed, use the default, say so in STATUS, and carry on. Ask only the questions for the current slice. When one is answered, move it to `DECISIONS.md` in one line and delete it here.
 
-## Session one
-
-| # | Question | Default |
-| --- | --- | --- |
-| 4 | Is the MacBook signed in to the same Apple account as the iPhone? Needed to sign shortcuts and sync them | Check in System Settings; assume yes |
-
 ## Slice 1
 
 | # | Question | Default |

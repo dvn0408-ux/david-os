@@ -202,7 +202,7 @@ You should see: "David OS is connected" on the Lock Screen within a minute. Tap 
 
 If none arrives: **Settings > Notifications**, find **David OS**, turn **Allow Notifications** on. Check that no Focus is on. Then tap **Send another**.
 
-3. **Settings > Focus > Sleep > Apps**, and add **David OS** to the allowed list, so the 10:15pm alert gets through Wind Down. If it is not offered in the list, tell Claude Code: it is checking that a Home Screen app can be allowed there.
+3. **Settings > Focus > Sleep > Apps**, and add **David OS** to the allowed list, so the 10:15pm alert gets through Wind Down. Done 8 December.
 4. **Settings > Notifications > David OS > Show Previews > When Unlocked**, so nothing about cravings shows on the Lock Screen.
 
 ### 4.3 Add the shortcuts
@@ -301,7 +301,7 @@ You should see: an alert from NAB the next time you pay.
 
 ### 5.4 NAB: pay the card in full, automatically (10 min)
 
-This guarantees the card never carries interest.
+Decided 8 December: no autopay. You pay the full statement by hand when it issues, and the app reminds you on statement day. The steps below stay here in case you change your mind: autopay on "full closing balance" costs nothing and removes the one payment that quit week and Christmas could make you miss.
 
 1. In the NAB app, search for **Autopay** (NAB's name for a direct debit that pays the card).
 2. Choose **full closing balance**.

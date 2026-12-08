@@ -42,3 +42,7 @@ One line each, newest first. A decision that replaces an older one says which. N
 | 8 Dec 2026 | Personal tracker first. The shared tracker with Ellie later | David |
 - 8 Dec: sign-ups closed on the real project after David's first sign-in. One account, his, for the life of the system. A new phone signs in with the same email.
 - 8 Dec: every function the app calls answers the browser's preflight and names the app's address as the only allowed origin. Found when the first "Turn on alerts" tap failed on the phone.
+- 8 Dec: the MacBook and the iPhone are on the same Apple Account, so shortcuts and the clipboard move between them (open question 4 closed).
+- 8 Dec: a Home Screen web app can be allowed through the Sleep Focus; David OS is on that list, and its previews show only when unlocked. The VERIFY on RUNBOOK 4.2 is cleared.
+- 8 Dec: no NAB autopay. David pays the full statement by hand when it issues. The app reminds him on statement day and shows the due day on Money, once he gives both days.
+- 8 Dec: purchase alerts are on in the NAB, ubank and CommBank apps.
