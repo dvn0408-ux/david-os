@@ -27,7 +27,7 @@ BUILD = Path(__file__).resolve().parent / "build"
 FOLDER = "DavidOS"
 # Shortcuts names a saved text file .txt whatever path it is given.
 QUEUE = f"{FOLDER}/queue.txt"
-DEAD = f"{FOLDER}/dead.txt"
+DEAD_FOLDER = f"{FOLDER}/dead"
 CONFIG = f"{FOLDER}/config.txt"
 STAMP = "yyyy-MM-dd'T'HH:mm:ssZZZZZ"  # 2026-12-08T20:31:04+10:00
 PACK_VERSION = "1"
@@ -169,6 +169,13 @@ class Builder:
                          "WFSaveFileOverwrite": True, "WFAskWhereToSave": False,
                          "WFInput": attachment(input_attachment)})
 
+    def save_file_keep(self, folder, input_attachment):
+        """Saves a file into a folder under its own name, never overwriting."""
+        return self.add("is.workflow.actions.documentpicker.save",
+                        {"WFFileStorageService": "iCloud Drive", "WFFileDestinationPath": folder,
+                         "WFSaveFileOverwrite": False, "WFAskWhereToSave": False,
+                         "WFInput": attachment(input_attachment)})
+
     def append_file(self, path, input_attachment):
         return self.add("is.workflow.actions.file.append",
                         {"WFFileStorageService": "iCloud Drive", "WFFilePath": path,
@@ -286,7 +293,8 @@ def dos_log():
 
 
 def dos_flush():
-    """Posts the queue as one batch. Clears it only after the server counts it."""
+    """Posts the queue file as it is, one event per line. Clears it only after
+    the server answers with a count. The server does the joining."""
     b = Builder()
     q = b.get_file(QUEUE, "Queue")
     g = b.if_no_value(out(q, "File"))
@@ -294,15 +302,7 @@ def dos_flush():
     b.end_if(g)
     cfg_file = b.get_file(CONFIG, "Config file")
     cfg = b.to_dict(out(cfg_file, "File"), "Config")
-    lines = b.split_lines(out(q, "File"), "Lines")
-    r = b.repeat_each(out(lines, "Text"))
-    g2 = b.if_has_value(var("Repeat Item"))
-    b.add_to_var("Events", var("Repeat Item"))
-    b.end_if(g2)
-    b.end_repeat(r)
-    joined = b.combine(var("Events"), ",", "Joined")
-    body = b.text(['{"events":[', out(joined, "Text"), ']}'], "Body")
-    reply = b.post_json([out(cfg, "Dictionary", key("endpoint"))], [out(cfg, "Dictionary", key("key"))], out(body, "Text"), "Reply")
+    reply = b.post_json([out(cfg, "Dictionary", key("endpoint"))], [out(cfg, "Dictionary", key("key"))], out(q, "File"), "Reply")
     rd = b.to_dict(out(reply, "Contents of URL"), "Reply dictionary")
     accepted = b.dict_value(out(rd, "Dictionary"), "accepted", "Accepted")
     g3 = b.if_has_value(out(accepted, "Dictionary Value"))
@@ -311,8 +311,8 @@ def dos_flush():
     b.otherwise(g3)
     err = b.dict_value(out(rd, "Dictionary"), "error", "Error")
     g4 = b.if_has_value(out(err, "Dictionary Value"))
-    # The server refused the whole body: park it so the queue cannot jam.
-    b.append_file(DEAD, out(q, "File"))
+    # The server refused the whole body: park the file so the queue cannot jam.
+    b.save_file_keep(DEAD_FOLDER, out(q, "File"))
     b.delete_file(out(q, "File"))
     b.end_if(g4)
     b.stop(out(rd, "Dictionary"))
@@ -325,8 +325,7 @@ def dos_ping():
     b = Builder()
     ev = b.text(['{"kind":"test.ping","payload":{"note":"DOS Ping"}}'], "Event")
     reply = b.run("DOS Log", out(ev, "Text"), "Reply")
-    b.show_result(["Sent. Accepted: ", out(reply, "Shortcut Result", key("accepted")),
-                   ", duplicates: ", out(reply, "Shortcut Result", key("duplicates"))])
+    b.show_result(["Reply: ", out(reply, "Shortcut Result")])
     return b.workflow(False, 59511, ORANGE)
 
 

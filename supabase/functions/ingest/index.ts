@@ -3,6 +3,7 @@
 //
 // Header: Authorization: Bearer <device key>
 // Body:   {"events":[{"kind":"alarm.stopped","occurred_at":"2026-12-15T07:31:04+10:00","payload":{}}]}
+//         or one event object, or one event object per line (the phone's queue file)
 // Reply:  {"accepted":n,"duplicates":n,"rejected":[...],"ids":[...],"show":null}
 //
 // Logs never contain a body, a key or anything about David's life: only status codes.
@@ -40,11 +41,23 @@ export async function handle(req: Request): Promise<Response> {
   const bytes = await req.arrayBuffer();
   if (bytes.byteLength > MAX_BYTES) return reply(413, { error: "body_over_256_kb" });
 
+  // Three shapes are accepted. The batch: {"events":[...]}. One event on its
+  // own: {"kind":...}. The phone's queue file as it is: one event per line,
+  // blank lines ignored. Joining lines here keeps logic off the phone, where
+  // a failed step stops a shortcut without a word.
+  const text = new TextDecoder().decode(bytes).trim();
   let body: unknown;
   try {
-    body = JSON.parse(new TextDecoder().decode(bytes));
+    body = JSON.parse(text);
+    const o = body as Record<string, unknown> | null;
+    if (o && typeof o === "object" && !Array.isArray(o) && !("events" in o) && "kind" in o) body = { events: [o] };
   } catch {
-    return reply(400, { error: "body_is_not_json" });
+    const lines = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l.length > 0);
+    const events = lines.map((l) => {
+      try { return JSON.parse(l) as unknown; } catch { return l; } // the ledger rejects a bad line on its own
+    });
+    if (events.length === 0 || events.every((e) => typeof e === "string")) return reply(400, { error: "body_is_not_json" });
+    body = { events };
   }
 
   const keyHash = await sha256Hex(match[1]);

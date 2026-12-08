@@ -9,7 +9,7 @@
 # memory: it is never printed, logged or written to a file.
 #
 # Verdicts: PASS, FAIL, or DID_NOT_RUN (a step could not be attempted).
-# Remote runs leave exactly two lines of kind test.ping, which every count excludes.
+# Remote runs leave exactly five lines of kind test.ping, which every count excludes.
 
 set -euo pipefail
 
@@ -84,6 +84,9 @@ BIG=""
 # Offline queue: an event made two hours ago, sent twice in one batch with the same key.
 QUEUE="$(printf '{"events":[{"kind":"test.ping","occurred_at":"%s","idem":"%s-q1","payload":{"note":"queued"}},{"kind":"test.ping","occurred_at":"%s","idem":"%s-q1","payload":{"note":"queued"}}]}' "$EARLIER" "$NAME" "$EARLIER" "$NAME")"
 LATER="$(printf '{"events":[{"kind":"test.ping","occurred_at":"%s","idem":"%s-after-revoke"}]}' "$NOW" "$NAME")"
+# The phone's queue file as it is: one event a line, a blank line, a trailing newline.
+LINES_BODY="$(printf '{"kind":"test.ping","occurred_at":"%s","idem":"%s-l1","payload":{"note":"line 1"}}\n\n{"kind":"test.ping","occurred_at":"%s","idem":"%s-l2","payload":{"note":"line 2"}}\n' "$EARLIER" "$NAME" "$NOW" "$NAME")"
+SINGLE="$(printf '{"kind":"test.ping","occurred_at":"%s","idem":"%s-single","payload":{"note":"one event, no envelope"}}' "$NOW" "$NAME")"
 WRONG_KEY="Bearer $(openssl rand -hex 24)"
 
 R="$(post "" "$GOOD")";               check "no key is refused"             "$R" "401 "
@@ -95,9 +98,11 @@ R="$(post "Bearer $KEY" "$BROKEN")";  check "broken JSON is refused"        "$R"
 R="$(curl -sS -m 20 -o /dev/null -w '%{http_code}' "$URL")"; check "GET is refused" "$R" "405"
 R="$(post "Bearer $KEY" "$OVERSIZED")"; OVERSIZED=""; check "a body over 256 KB is refused" "$R" "413 "
 R="$(post "Bearer $KEY" "$QUEUE")";   check "a queued batch lands once"     "$R" '200 ' '"accepted":1' '"duplicates":1' "\"settled\":[\"$NAME-q1\",\"$NAME-q1\"]"
+R="$(post "Bearer $KEY" "$LINES_BODY")"; check "a queue file, one event a line, lands" "$R" '200 ' '"accepted":2'
+R="$(post "Bearer $KEY" "$SINGLE")";  check "one event without an envelope lands" "$R" '200 ' '"accepted":1'
 
 LINES="$(sql "select count(*) as n, bool_and(occurred_at <= received_at) as true_times from ledger.event e join ops.device d on d.id = e.device_id where d.name = '$NAME'" | tr -d ' \n')"
-check "two lines are in the ledger"  "$LINES" '"n":2'
+check "five lines are in the ledger" "$LINES" '"n":5'
 check "late events keep true times"  "$LINES" '"true_times":true'
 
 revoke
