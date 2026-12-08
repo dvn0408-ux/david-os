@@ -219,6 +219,8 @@ The shortcuts are built and signed on the Mac, added there, and the Shortcuts li
 scripts/build-pack.sh
 ```
 
+   If it answers `no such file or directory`, the tab is not in the project folder. Paste `cd ~/Developer/david-os`, press Return, then paste the command again. Every command in this runbook is typed from that folder.
+
    It adds only the shortcuts not yet in the library, one after another. Most of the time Shortcuts adds them on its own; if a window with **Add Shortcut** appears, click it. To rebuild one that is already there, delete its tile first (step 3), then `scripts/build-pack.sh "DOS Craving"` with its name.
 2. Then paste this and press Return. It makes the phone's key, builds **DOS Config** with the key inside, and adds it. The key is never shown, copied or typed anywhere.
 
