@@ -1,6 +1,6 @@
 # Status
 
-Updated 8 December 2026, 7:05pm, by Claude Code in session one (in progress). Rewritten at the end of every session.
+Updated 8 December 2026, 7:50pm, by Claude Code in session one (in progress). Rewritten at the end of every session.
 
 **Nothing is served on David's phone yet.** The real database `david-os` (Sydney, ref `ogsfevtsahobhmbfrsvj`) exists, holds the ledger, and the deployed `ingest` endpoint passed the 12-request proof against it. It holds two `test.ping` lines and no device.
 
@@ -27,8 +27,8 @@ Updated 8 December 2026, 7:05pm, by Claude Code in session one (in progress). Re
 
 ## Waiting on David
 
-1. Part 1 of the runbook tonight: charger out of the bedroom, the 7:30am alarm, the Screen Time limit, NAB as the default card, and what Wallet shows for the NAB card (open question 5).
-2. "go ahead" for the Vercel project, and the app's permanent address (open question 2).
+1. Tonight, on the phone: install the app from `https://david-os-five.vercel.app` (RUNBOOK 4.1), sign in with the emailed code, turn on alerts, send the test alert. Evidence: a `nudge.sent` row marked delivered, and the alert on his Lock Screen.
+2. Runbook 1.4 (Screen Time limit) and 1.5 (NAB as the default card): deferred by David to a later night. The rest of Part 1 is done; the phone stays in the bedroom as the alarm (DECISIONS).
 3. Wednesday morning: the iOS 27 update (RUNBOOK Part 2), after the alarm, never overnight.
 
 ## Done so far
