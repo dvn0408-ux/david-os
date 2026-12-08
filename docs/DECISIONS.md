@@ -4,6 +4,12 @@ One line each, newest first. A decision that replaces an older one says which. N
 
 | Date | Decision | Decided by |
 | --- | --- | --- |
+| 8 Dec 2026 | One connected place. The David OS app is the only thing David opens day to day. Phone gestures and sensors feed it without opening anything. PocketSmith, Supabase, Vercel, GitHub and Shortcuts are setup-only: when one needs him, the app says so | David |
+| 8 Dec 2026 | Claude Code picks the strongest option on technical choices and says what it picked. David is asked about his life, money and accounts, and before anything that costs money, creates an account or cannot be undone | David |
+| 8 Dec 2026 | The iPhone moves to iOS 27.2 or later on the morning of Wednesday 9 December, before the phone pack (open question 1) | David |
+| 8 Dec 2026 | The private repository `david-os` lives on the GitHub account `dvn0408-ux` (open question 3) | David |
+| 8 Dec 2026 | Action Button runs DOS Craving. Double Back Tap runs DOS Note (open question 6) | David |
+| 8 Dec 2026 | Work is committed straight to `main`. No feature branches | David |
 | 8 Dec 2026 | The Westpac card is closed before its fee date of 11 January 2027, not after two more statements | David, after checking the fee date |
 | 8 Dec 2026 | Claude Code builds, deploys and maintains everything. Nothing is built in chat | David |
 | 8 Dec 2026 | Alerts come from the app itself. No Telegram | David |
