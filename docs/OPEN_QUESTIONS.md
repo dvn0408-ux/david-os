@@ -15,7 +15,6 @@ Every open decision is here, each with a default. If David has not answered by t
 
 | # | Question | Default |
 | --- | --- | --- |
-| 16 | His why line, shown on the craving screen | Ask him to write one sentence. Until then: "I'm not a smoker." |
 | 17 | Every event from 20 December to 2 January: who, where, his role, his line, leave time, alcohol cap | He enters them in the app; the RUNBOOK has the prompt |
 | 18 | The PlayStation's weekly limit, and how its time is logged | He names the hours. An NFC sticker on the console: tap to start, tap to stop |
 | 19 | The TV in the bedroom: move it, or a timer plug that cuts power at 10:15pm? | Timer plug |
