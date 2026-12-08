@@ -6,9 +6,7 @@ Every open decision is here, each with a default. If David has not answered by t
 
 | # | Question | Default |
 | --- | --- | --- |
-| 2 | The app's address. It is permanent: changing it later means reinstalling the app and granting alerts again | Claude Code proposes three short addresses on the free Vercel domain; David picks one. The name on the icon stays "David OS" until he renames it |
 | 4 | Is the MacBook signed in to the same Apple account as the iPhone? Needed to sign shortcuts and sync them | Check in System Settings; assume yes |
-| 5 | Does Wallet show merchant and amount for the NAB card? (Wallet, tap the NAB card, look at the purchase list) | Test it with one purchase (bet 3) |
 
 ## Slice 1
 

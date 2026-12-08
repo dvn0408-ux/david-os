@@ -42,12 +42,9 @@ Claude Code builds everything. This is the list of things it cannot do for you: 
 
 ## Part 1. Tonight (25 minutes, no software)
 
-### 1.1 Move the charger (2 min)
+### 1.1 The charger
 
-1. Unplug your phone charger from the bedroom and plug it in at the desk in the monitor room.
-2. Take every other charging cable out of the bedroom too. Your iPhone 17 Pro charges from any USB-C cable, so that includes the one you use for the MacBook.
-
-You should see: nothing in the bedroom that can charge a phone.
+Decided on 8 December: the phone charges in the bedroom and is the alarm, because it cannot be heard from the monitor room. The app counts every pick-up after the 10:15pm dock and every minute on the phone after the alarm, and shows both each morning.
 
 ### 1.2 Set the sleep schedule and the alarm (5 min)
 
@@ -65,7 +62,7 @@ Why snooze is off: stopping the alarm is how your wake time gets recorded, and y
 ### 1.3 Test that you can hear it (3 min)
 
 1. Add an ordinary alarm for 2 minutes from now.
-2. Put the phone on the charger in the monitor room. Lie on your bed with the doors as they will be overnight.
+2. Put the phone on its charger. Lie on your bed with the doors as they will be overnight.
 
 You should hear it clearly. If not: **Settings > Sounds & Haptics**, raise the **Ringtone and Alerts** slider and try a different sound. Delete the test alarm afterwards.
 
@@ -105,7 +102,7 @@ If you see a list of recent purchases with shop names and amounts, your taps can
 
 ### 1.8 Tonight
 
-- 10:15pm: phone on the charger in the monitor room.
+- 10:15pm: phone on the charger, and not picked up again.
 - 10:45pm: lights out.
 - 7:30am: walk to the phone, stop the alarm, drink a glass of water.
 
@@ -453,7 +450,7 @@ Do not delete `trading-platform` on Supabase or `trading-platform-app` on Vercel
 
 | When | You do | Everything else |
 | --- | --- | --- |
-| 7:30am | Walk to the phone and stop the alarm. One tap for energy, 20 seconds of talking | Wake time and time off the phone are recorded. The morning brief arrives as you stop the alarm |
+| 7:30am | Stop the alarm and get up. One tap for energy, 20 seconds of talking | Wake time and time off the phone are recorded. The morning brief arrives as you stop the alarm |
 | Morning | Walk before any app | The walk and steps are sensed |
 | Any time | A craving: hold the Action Button | The timer, the menu and the follow-up run themselves |
 | Any time | Something worth keeping: double-tap the back and talk | It is filed for you overnight |

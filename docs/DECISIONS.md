@@ -4,6 +4,10 @@ One line each, newest first. A decision that replaces an older one says which. N
 
 | Date | Decision | Decided by |
 | --- | --- | --- |
+| 8 Dec 2026 | The phone stays the alarm and charges in the bedroom; it cannot be heard from the monitor room. Replaces the no-charger-in-the-bedroom rule. The app measures overnight pick-ups and minutes on the phone after the alarm instead | David |
+| 8 Dec 2026 | Wallet shows merchant and amount for the NAB card (open question 5), so the Wallet trigger is the first thing bet 3 tests | David, from Wallet |
+| 8 Dec 2026 | No NFC stickers. Water is logged from a Lock Screen control that runs DOS Water; the dock sticker idea is dropped | David |
+| 8 Dec 2026 | The Vercel project `david-os` is approved, address `david-os.vercel.app` if free, else the next free of `davidos`, `dos-app` (open question 2) | David |
 | 8 Dec 2026 | No GP visit and no Quitline before the quit date. The app and the paper card are the support | David |
 | 8 Dec 2026 | Clean means no weed and no vaping. Nicotine replacement is allowed, logged as `nrt.used`, never a slip | David |
 | 8 Dec 2026 | The 9pm tap means "clean so far". The day is confirmed by one tap when the 7:30am alarm is stopped. A day not confirmed by noon shows as unconfirmed and the streak does not advance | Claude, at David's request |
