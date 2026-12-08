@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+/* Light theme first. Every pair below clears WCAG AA on white. */
+:root {
+  --background: #ffffff;
+  --surface: #f5f6f8;
+  --line: #d9dde3;
+  --ink: #111827;      /* 17.4:1 on white */
+  --muted: #4b5563;    /* 7.6:1 */
+  --accent: #1d4ed8;   /* 6.3:1 */
+  --accent-ink: #ffffff;
+  --ok: #047857;       /* 5.0:1 */
+  --warn: #b45309;     /* 4.6:1 */
+  --bad: #b91c1c;      /* 5.9:1 */
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  color-scheme: light;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--background);
+  color: var(--ink);
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (display-mode: standalone) {
+  body { user-select: none; }
+  input, textarea { user-select: text; }
+}
