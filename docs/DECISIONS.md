@@ -40,3 +40,5 @@ One line each, newest first. A decision that replaces an older one says which. N
 | 8 Dec 2026 | Three non-negotiables: clean, the morning anchor, movement | David |
 | 8 Dec 2026 | Quit date for weed and vaping: 15 December 2026 | David |
 | 8 Dec 2026 | Personal tracker first. The shared tracker with Ellie later | David |
+- 8 Dec: sign-ups closed on the real project after David's first sign-in. One account, his, for the life of the system. A new phone signs in with the same email.
+- 8 Dec: every function the app calls answers the browser's preflight and names the app's address as the only allowed origin. Found when the first "Turn on alerts" tap failed on the phone.
