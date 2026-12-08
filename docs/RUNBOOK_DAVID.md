@@ -211,20 +211,30 @@ If none arrives: **Settings > Notifications**, find **David OS**, turn **Allow N
 
 ### 4.3 Add the shortcuts
 
-1. Claude Code puts the shortcut files on your Mac and tells you to open each one. Click **Add Shortcut** for each.
-2. The first one, **DOS Config**, asks for an address and a key. For the key, paste this into your own Terminal tab and press Return:
+The shortcuts are built and signed on the Mac, added there, and the Shortcuts library carries them to the iPhone on its own. Nothing is typed on the phone.
+
+1. In your own Terminal tab, paste this and press Return:
+
+```
+scripts/build-pack.sh
+```
+
+   Three windows open in Shortcuts: **DOS Log**, **DOS Flush**, **DOS Ping**. Click **Add Shortcut** in each.
+2. Then paste this and press Return. It makes the phone's key, builds **DOS Config** with the key inside, and opens it. The key is never shown, copied or typed anywhere.
 
 ```
 scripts/new-device.sh make iphone-17-pro
 ```
 
-   It puts the key on the clipboard for 10 minutes without showing it to anyone. On the iPhone, hold the key field in DOS Config and tap **Paste**: with the same Apple Account on both, paste works across them. If the phone is ever lost or replaced, `scripts/new-device.sh revoke iphone-17-pro` stops that key.
-3. Wait a minute, then open **Shortcuts** on the iPhone. The shortcuts whose names start with **DOS** should be there.
-4. Each one's automations arrive switched off. Turn each on, and choose **Run Immediately**.
+   Click **Add Shortcut**. If the phone is ever lost or replaced, `scripts/new-device.sh revoke iphone-17-pro` stops that key.
+3. On the iPhone, open **Shortcuts**. Within a minute the four **DOS** shortcuts are there. If they are not after five minutes: Files app > iCloud Drive > **David OS**, tap each file, **Add Shortcut**. DOS Config travels only through the library, so tell Claude Code if that one is missing.
+4. Tap **DOS Config** once. Allow anything it asks for (files, the network). It says "Phone connected".
+5. Open David OS from its icon, **Setup**. Step 4, "The phone is logging", is green with the time of the heartbeat.
+6. Later shortcuts (from Friday) carry their automations inside them. Each arrives switched off: turn it on and choose **Run Immediately**.
 
-You should see, in the app's **Setup** screen: each shortcut ticked as it reports in.
+**The offline test (bet 1).** Airplane Mode on. Tap **DOS Ping** twice; each says "Sent" with no numbers, because the server could not be reached and the lines are queued. Airplane Mode off, tap DOS Ping once more: it says accepted 3, or accepted 1 after the earlier two went through on their own. Setup's "Check again" shows the pings landed, with their true times.
 
-If you stayed on iOS 26, or the files will not import: Claude Code gives you `docs/PHONE_SETUP.md` and you create the automations by hand. Allow 45 minutes.
+If the files will not import: Claude Code gives you `docs/PHONE_SETUP.md` and you create them by hand. Allow 45 minutes.
 
 ### 4.4 Buttons
 
