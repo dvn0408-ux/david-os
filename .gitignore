@@ -1,0 +1,18 @@
+# Secrets and local settings: never committed
+.env
+.env.*
+!.env.example
+CLAUDE.local.md
+
+# Tool state
+node_modules/
+.next/
+.vercel/
+supabase/.temp/
+supabase/.branches/
+
+# macOS
+.DS_Store
+
+# Unsigned shortcut builds
+phone/build/

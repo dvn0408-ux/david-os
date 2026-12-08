@@ -1,0 +1,482 @@
+# Your runbook: every step only you can do
+
+Version 1 · 8 December 2026 · Claude Code keeps this file current
+
+Claude Code builds everything. This is the list of things it cannot do for you: taps on your phone, bank logins, approvals, and the quit itself.
+
+**How to use it**
+
+- Do the parts in order. Each step says what you should see afterwards.
+- If you see something else, stop and type `stuck:` followed by what you see, in Claude Code.
+- Menu names are from iOS 26 and 27 and can move between versions. If a name is not where this says, pull down on the Settings screen and search for it.
+- Steps marked **(with Claude Code)** happen during a session, and it will prompt you.
+
+## Dates
+
+| Date | What |
+| --- | --- |
+| Tonight, Tue 8 Dec | Part 1 |
+| Wed 9 Dec | Parts 2 and 3: update the iPhone, start the build |
+| By Sun 13 Dec | Parts 4 and 5: phone setup, banks connected |
+| Mon 14 Dec, 9pm | Part 6: quit-day check |
+| Tue 15 Dec | Quit date |
+| By Sat 19 Dec | Christmas events entered (Part 6.3) |
+| Tue 22 Dec | Broker decision (Part 7.3) |
+| Week of 14 Dec, and no later than Mon 4 Jan | Westpac card closed (Part 5.6). Its fees land on or after 11 January |
+
+## Your time
+
+| Part | Minutes |
+| --- | --- |
+| 1. Tonight | 25 |
+| 2. Update the iPhone | 10 of yours, 30 of waiting |
+| 3. Start the build | 20 |
+| 4. Phone setup | 30 |
+| 5. Money | 60, over several days |
+| 6. Before the 15th | 30 |
+| 7. This week's other jobs | 60 |
+
+---
+
+## Part 1. Tonight (25 minutes, no software)
+
+### 1.1 Move the charger (2 min)
+
+1. Unplug your phone charger from the bedroom and plug it in at the desk in the monitor room.
+2. Take every other charging cable out of the bedroom too. Your iPhone 17 Pro charges from any USB-C cable, so that includes the one you use for the MacBook.
+
+You should see: nothing in the bedroom that can charge a phone.
+
+### 1.2 Set the sleep schedule and the alarm (5 min)
+
+1. Open the **Clock** app, then **Alarms**.
+2. At the top is **Sleep | Wake Up**. Tap **Change** (or **Set Up** if you have never used it), then **Edit Sleep Schedule in Health**.
+3. Set **Bedtime 10:45 PM** and **Wake Up 7:30 AM**, active every day.
+4. Turn **Alarm** on. Turn **Snooze** off. Pick a loud sound.
+5. Set **Wind Down** to 30 minutes, so it starts at 10:15 PM.
+6. Go back to Alarms and switch off or delete every other morning alarm.
+
+You should see: one wake-up alarm, 7:30 AM, every day, snooze off.
+
+Why snooze is off: stopping the alarm is how your wake time gets recorded, and you have to walk to the phone to do it.
+
+### 1.3 Test that you can hear it (3 min)
+
+1. Add an ordinary alarm for 2 minutes from now.
+2. Put the phone on the charger in the monitor room. Lie on your bed with the doors as they will be overnight.
+
+You should hear it clearly. If not: **Settings > Sounds & Haptics**, raise the **Ringtone and Alerts** slider and try a different sound. Delete the test alarm afterwards.
+
+### 1.4 Screen Time limit for Instagram and TikTok (8 min)
+
+1. **Settings > Screen Time**. If it is off, turn it on.
+2. Scroll to the bottom: **Lock Screen Time Settings**. Set a 4-digit passcode that is different from your phone passcode. Enter your Apple Account when asked, for recovery.
+3. Tap **App Limits > Add Limit**.
+4. Open the **Social** category and tick **Instagram** and **TikTok** only.
+5. Scroll to **Websites > Add Website**. Add `instagram.com`, then `tiktok.com`.
+6. Tap **Next**. Set **1 hr 0 min**, every day. Turn **Block at End of Limit** on. Tap **Add**.
+7. Back on the Screen Time page, turn **Share Across Devices** on, so the Mac counts toward the same hour.
+
+You should see: one limit covering Instagram, TikTok and two websites, 1 hr, every day.
+
+Leave **Downtime** off for now. Claude Code will test that it does not block the app before you use it.
+
+### 1.5 Strip the pull (4 min)
+
+1. **Settings > Notifications > Instagram**. Turn **Allow Notifications** off. Do the same for **TikTok**.
+2. On the Home Screen, touch and hold **Instagram**, then **Remove App > Remove from Home Screen**. Do the same for **TikTok**.
+
+You should see: neither app on any Home Screen page. They are still in the App Library.
+
+### 1.6 Make NAB the card you pay with (2 min)
+
+1. **Settings > Wallet & Apple Pay > Default Card**. Choose the **NAB** card.
+2. From now on, put nothing new on the Westpac card.
+
+You should see: the NAB card at the front when you open Wallet.
+
+### 1.7 Check what Wallet knows (1 min)
+
+1. Open **Wallet** and tap the **NAB** card.
+
+If you see a list of recent purchases with shop names and amounts, your taps can be logged the moment you pay. Tell Claude Code what you saw. It is question 5 in its list.
+
+### 1.8 Tonight
+
+- 10:15pm: phone on the charger in the monitor room.
+- 10:45pm: lights out.
+- 7:30am: walk to the phone, stop the alarm, drink a glass of water.
+
+---
+
+## Part 2. Update the iPhone (recommended, Wednesday morning)
+
+You are on iOS 26.6.2. iOS 27 lets the phone log your bank's purchase alerts and lets the phone setup arrive mostly ready-made. Doing it before the build means everything is tested once, on the version you will live on. If you would rather not, tell Claude Code "staying on iOS 26" and skip to Part 3.
+
+Do this in the morning, after the alarm, never overnight.
+
+1. **Settings > [your name] > iCloud > iCloud Backup > Back Up Now**. Wait for "Last successful backup" to show today.
+2. **Settings > General > Software Update**. Choose iOS 27. It may sit lower on the screen under **Also Available**. Tap **Update Now**. Keep the phone on Wi-Fi and on the charger. Allow about 30 minutes.
+3. When it restarts: **Settings > General > About**. **iOS Version** should read 27.2 or later.
+4. **Settings > General > Software Update > Automatic Updates**. Turn off the automatic installing of iOS updates. Leave security responses on. Turn installing back on after 26 January.
+5. Check that the 7:30 alarm (Clock) and the 1-hour limit (Screen Time) are still there.
+6. On the Mac: **Apple menu > System Settings**, your name at the top. It should be the same Apple Account as on the iPhone.
+
+You should see: iOS 27.2 or later, the alarm and the limit unchanged, and the same Apple Account on both devices.
+
+---
+
+## Part 3. Start the build (20 minutes)
+
+### 3.1 Put the folder in place (2 min)
+
+1. Download `david-os-handover.zip` from the chat. It goes to your Downloads folder.
+2. Open **Terminal** and paste this line, then press Return:
+
+```
+mkdir -p ~/Developer/david-os && cd ~/Developer/david-os && unzip -o ~/Downloads/david-os-handover.zip && ls -a
+```
+
+You should see a list that includes `CLAUDE.md`, `README.md`, `docs` and `scripts`.
+
+If it says the zip cannot be found: type `unzip -o ` with a space after it, drag the zip from Finder into the Terminal window, and press Return.
+
+### 3.2 Start Claude Code (2 min)
+
+1. In the same Terminal window, type `claude` and press Return. If you normally use Claude Code another way, open the folder `~/Developer/david-os` there instead.
+2. Type `next` and press Return.
+
+You should see five lines: Served, Broken, This session, Need from David, Risk.
+
+If you see anything else, type: `Read CLAUDE.md and follow the session protocol.`
+
+Every later session starts the same way: `cd ~/Developer/david-os && claude`, then `next`.
+
+### 3.3 Answer its first questions (5 min)
+
+It asks six short questions. Each has a default, so "use the defaults" is a valid answer. Then say **go ahead** when you agree with what it proposes for the session.
+
+### 3.4 Create the database yourself (5 min, costs about US$10 a month)
+
+You create this one, so you see the price before you confirm and the password never passes through Claude.
+
+1. Go to `supabase.com/dashboard` and sign in.
+2. Click **New project**. Organisation: **dvn0408@gmail.com's Org**.
+3. Name: `david-os`.
+4. Database password: click **Generate a password**, copy it, and save it in your password manager as "david-os database".
+5. Region: **Oceania (Sydney)**.
+6. Read the cost shown, then click **Create new project**. Wait about 2 minutes.
+7. Open **Project Settings > General** and copy the **Project ID**. It is 20 letters.
+8. Paste the Project ID into Claude Code. It is not a secret.
+
+You should see: three projects in your dashboard. `trading-platform` and `finance-os` are untouched.
+
+### 3.5 Approvals it will ask for (5 min) (with Claude Code)
+
+Each opens your browser. Approve only what Claude Code has just told you to expect.
+
+| It says | You do |
+| --- | --- |
+| GitHub sign-in | Approve in the browser. It creates one private repository, `david-os` |
+| Supabase connection | Sign in and choose your organisation. The connection is limited to the `david-os` project |
+| Linking the database | It gives you a command. Type the database password from your password manager when asked. Nothing shows as you type |
+| Vercel sign-in | Approve. It creates one new project. It does not touch `trading-platform-app` |
+
+### 3.6 Keys and passwords
+
+- When Claude Code needs a key, it gives you a command to run in a **second Terminal tab** (press Command-T). The command asks for the key with hidden typing.
+- Paste keys there. Never paste a key or password into the conversation.
+- Save each key in your password manager first.
+
+---
+
+## Part 4. Phone setup (30 minutes) (with Claude Code)
+
+Do this when Claude Code says the phone pack is ready. Type `phone` and it takes you through these one at a time, checking each on its side.
+
+### 4.1 Install the app
+
+1. On the iPhone, open **Safari** and go to the address Claude Code gives you.
+2. Tap **Share**, then **Add to Home Screen**, then **Add**.
+3. Close Safari. Open the app from its new icon. Always use the icon.
+4. Sign in with your email. Type the 6-digit code it emails you.
+
+You should see: the app opens full screen, with no Safari bar.
+
+### 4.2 Turn on alerts
+
+1. In the app, tap **Turn on alerts**, then **Allow**.
+
+You should see: a test alert within a minute.
+
+If none arrives: **Settings > Notifications**, find the app, turn **Allow Notifications** on. Check that no Focus is on.
+
+### 4.3 Add the shortcuts
+
+1. Claude Code puts the shortcut files on your Mac and tells you to open each one. Click **Add Shortcut** for each.
+2. The first one, **DOS Config**, asks for an address and a key. Claude Code shows the key once, in your Terminal. Copy it on the Mac and paste it on the iPhone: with the same Apple Account on both, copy and paste works across them.
+3. Wait a minute, then open **Shortcuts** on the iPhone. The shortcuts whose names start with **DOS** should be there.
+4. Each one's automations arrive switched off. Turn each on, and choose **Run Immediately**.
+
+You should see, in the app's **Setup** screen: each shortcut ticked as it reports in.
+
+If you stayed on iOS 26, or the files will not import: Claude Code gives you `docs/PHONE_SETUP.md` and you create the automations by hand. Allow 45 minutes.
+
+### 4.4 Buttons
+
+1. **Settings > Action Button**. Swipe to **Shortcut**, tap **Choose a Shortcut**, pick **DOS Craving**.
+2. **Settings > Accessibility > Touch > Back Tap > Double Tap**. Scroll to the shortcuts and pick **DOS Note**.
+
+You should see: holding the Action Button opens the craving menu. Tapping the back of the phone twice starts listening.
+
+### 4.5 Places
+
+1. In Shortcuts, open the arrive and leave automations. For the gym, search for your gym by name. For home, use **Current Location** while you are at home.
+2. If asked, set Location for Shortcuts to **Always**.
+
+### 4.6 The water bottle
+
+1. Buy a pack of NFC stickers (about $10 to $15). If your bottle is metal, buy the kind sold as **on-metal** or **anti-metal**: ordinary ones do not read on metal.
+2. Stick one near the top of the bottle.
+3. In Shortcuts, open the water automation and scan the sticker when asked.
+
+You should see: holding the top of the phone to the sticker logs a bottle.
+
+### 4.7 The five-minute test
+
+Claude Code watches the Setup screen while you do each of these once:
+
+| You do | You should see in the app |
+| --- | --- |
+| Plug the phone in, then unplug it | The dock tile changes both times |
+| Open Instagram | The pause screen, with minutes used |
+| Close Instagram | Minutes update |
+| Hold the Action Button, pick a need and a strength | A craving on Today. Ten minutes later, an alert asking if it passed |
+| Double-tap the back and say a sentence | The sentence in the Inbox |
+| Tap the bottle | A bottle logged |
+| Turn on Airplane Mode, tap the bottle twice, turn it off | Both bottles appear once each, with the right times |
+| Next time you are out, pay for something with the phone | The purchase in Money within seconds |
+
+---
+
+## Part 5. Money (60 minutes, over several days)
+
+### 5.1 PocketSmith: connect the banks (25 min)
+
+PocketSmith is the system's settled record of every account. Connect Westpac first: once that card is closed its history may no longer be available.
+
+1. Go to `pocketsmith.com` and sign up with your email.
+2. Choose the plan that covers 6 bank connections. It was called Foundation and cost about $15 a month when checked; confirm on their pricing page. Pay monthly.
+3. Set the currency to AUD and the time zone to Brisbane.
+4. Add a bank feed: search **Westpac** and choose the open banking connection.
+5. You are sent to Westpac's own page. Enter your customer ID, then the code Westpac texts you. Tick the Altitude card. Choose the longest sharing period offered. Confirm.
+6. Back in PocketSmith, import the longest history offered (90 days).
+7. Repeat steps 4 to 6 for **NAB**, **ubank**, **CommBank** and **Up**. In ubank, tick every account, including each Save account.
+
+You should see: five banks, each with a recent sync time and transactions listed. The first sync can take up to an hour.
+
+You never give PocketSmith a bank password. Each bank asks you directly and sends PocketSmith read-only access.
+
+### 5.2 PocketSmith: the developer key (3 min) (with Claude Code)
+
+1. In PocketSmith, open your settings and find **Security & integrations**, then the developer keys. If the menu has moved, search PocketSmith's help for "developer key".
+2. Create a key named `David OS`. Copy it. Save it in your password manager.
+3. Paste it into the hidden prompt Claude Code gives you (Part 3.6).
+
+You should see: within a few minutes, the app's Money screen shows 90 days of history and the Setup screen ticks each bank.
+
+### 5.3 Turn on purchase alerts in each bank app (5 min)
+
+These are what let the system see a purchase the moment it happens, including online ones (on iOS 27).
+
+| App | Where |
+| --- | --- |
+| NAB | **More > Settings > Notifications**. Turn push notifications on, then turn on the card transaction alerts for the credit card and "Received payment" |
+| ubank | The app's settings, then Notifications. Turn on alerts for money in and card spending |
+| Up | On by default |
+| CommBank | **Accounts**, the account, **Manage > Transaction Notifications** |
+| Westpac | Skip. The card is closing |
+
+You should see: an alert from NAB the next time you pay.
+
+### 5.4 NAB: pay the card in full, automatically (10 min)
+
+This guarantees the card never carries interest.
+
+1. In the NAB app, search for **Autopay** (NAB's name for a direct debit that pays the card).
+2. Choose **full closing balance**.
+3. Pay from your ubank **Bills** account if you have one, otherwise ubank **Spend**. ubank does not allow direct debits from a Save account.
+4. If the app only offers NAB accounts, use NAB's direct debit form for an account at another bank. NAB's "credit card repayments" help page links it.
+5. Autopay can take a full statement period to start. Pay this month's statement by hand.
+6. Note your statement day and due day. The app's Setup screen asks for them.
+
+You should see: "NAB Card Autopay" listed against the paying account once it is active.
+
+### 5.5 ubank: the buckets (10 min, after the first numbers)
+
+Your pay lands in ubank, so the buckets live there. Claude Code proposes the amounts from your 90 days of history. Create the accounts now and fund them when you have the numbers.
+
+1. In the ubank app: **Accounts > Add new account > Save**. Create and name four: **Deposit**, **Emergency**, **Trading pot**, **Fun**.
+2. Use the **Bills** account for rent, fixed bills and the card repayment. If you do not have one, add it the same way.
+3. When you have the amounts: set an automatic transfer from Spend to each bucket for the day after pay day.
+
+You should see: each bucket as its own account in PocketSmith after its next sync.
+
+The system reads these balances. It never moves money.
+
+### 5.6 Westpac: close the card before 11 January
+
+The $295 card fee was charged on 11 January 2026, so the next one falls on or after 11 January 2027, and the rewards fee rises to $155 on the same date. Aim for the week of 14 December. Monday 4 January is the last safe day.
+
+Do these in order.
+
+1. **Stop using it.** Done in 1.6.
+2. **Keep its history.** Finish 5.1 and confirm the Westpac transactions are in PocketSmith.
+3. **Save the statements.** In Westpac online banking, open the card, then Statements, and download every month of 2026 as a PDF.
+4. **Move every recurring charge to NAB.** Once the history is loaded, Claude Code lists every merchant that has charged the Westpac card more than once. Change the card at each. Check these whether or not they are on the list: Apple (**Settings > [your name] > Payment & Shipping**), Uber and Uber Eats, Amazon, streaming, your phone bill, the gym, tolls, PlayStation.
+5. **Wait 3 to 5 days** for pending purchases to settle.
+6. **Pay it to zero.** In the Westpac app, pay the full current balance, not the statement balance.
+7. **Close it.** Call Westpac cards on 1300 651 999 and say:
+
+   > "Please close my Altitude Qantas Black account ending 9067 today. Confirm the balance is zero, that every Qantas point I have earned will go to my Qantas account, and that no card fee or rewards fee will be charged. Please send me written confirmation."
+
+   If they offer to waive the fee to keep you: the reason for closing is fewer card limits before a home loan, so the default answer is no.
+8. **Afterwards.** Remove the card from Wallet. Cut up the plastic. Keep the confirmation email. Check next month for a final statement.
+
+You should see: written confirmation of closure dated before 11 January.
+
+Worth knowing: lenders count a card's limit against your borrowing power even at a zero balance, and each new card application shows on your credit file. Before a home loan application, fewer cards and no recent applications help. Confirm the detail with a broker when you get there.
+
+### 5.7 Super (5 min, once a quarter)
+
+1. Log in to UniSuper and read your balance.
+2. Double-tap the back of the phone and say: "Super balance is [amount] as at today."
+3. While you are there, the first time: check what insurance the account includes and who your beneficiary is. Both are on the spec's protection list.
+
+---
+
+## Part 6. Before 15 December
+
+### 6.1 Finish what you have, buy nothing new
+
+Any vape or weed purchase from now is logged as a slip.
+
+### 6.2 Tell Ethan
+
+One sentence, in identity language: "I'm not a smoker anymore." Decide now what you say when it is offered: "Nah, I'm good."
+
+### 6.3 Write the Christmas plan (15 min, by Saturday 19 December)
+
+Day 10 to day 16 clean falls on Christmas and New Year's Eve. For every event from 20 December to 2 January, write:
+
+| | |
+| --- | --- |
+| Who and where | |
+| Will weed or vapes be around? | |
+| Your role | Driver, cook, or leaving early for the gym |
+| Your line | "I'm not a smoker anymore." |
+| Leave time | |
+| Alcohol cap | A number |
+| Morning after | Gym or a long walk |
+
+From slice 1b (due 19 December) the app takes these and reminds you an hour before each event and the morning after. Until then, put them in your calendar with an alert one hour before. Tell Ellie your leave times.
+
+### 6.4 Write your why line (2 min)
+
+One sentence that appears every time you log a craving. Yours, not a slogan. Give it to Claude Code.
+
+### 6.5 Monday 14 December, 9pm: the check
+
+With Claude Code, confirm three things work on your phone:
+
+1. The Action Button logs a craving and the 10-minute alert arrives.
+2. The clean tap works.
+3. The 10:15pm dock alert arrives.
+
+If any does not work, the quit date does not move. Use the card below instead and tell Claude Code.
+
+**The paper version.** Write this on a card and keep it by the phone dock:
+
+> A craving peaks and fades in about 10 minutes.
+> 1. Name the need: calm, escape, stimulation, bored, or reward.
+> 2. Start a 10-minute timer.
+> 3. Do one thing for that need. Calm: walk, music, shower. Escape: a book, a podcast walk. Stimulation: the gym, a hard problem. Bored: the next thing on the list.
+> 4. When the timer ends, write down: passed or not.
+> If I slip: what happened, what I needed, what I do next time. Back on plan at the next block.
+
+### 6.6 Tuesday 15 December, morning
+
+Every device, charger, pen and accessory leaves the house. Not into a drawer.
+
+---
+
+## Part 7. This week's other jobs
+
+| # | Job | How | Minutes |
+| --- | --- | --- | --- |
+| 7.1 | Monitor room as the only work space | Monitor at eye level, a proper chair, feet flat. The bed is for sleep only | 20 |
+| 7.2 | GP appointment | Book a long appointment. Ask for a check-up and blood tests. Optional: ask about a mental health plan | 5 |
+| 7.3 | Broker decision by 22 December | Open Pepperstone and CMC demo accounts and run the 10 checks in the spec, under "Broker decision" | 60, over the week |
+| 7.4 | Request to the trading platform | Carry `docs/requests/trading-platform-summary.md` to your trading platform's build agent, the way you carry review files now | 2 |
+| 7.5 | Why vault | A photo of your parents, one line on what they gave up, a short letter to yourself in December 2027. Keep them in a Notes folder until the app takes them in slice 2 (due 5 January) | 15 |
+| 7.6 | The TV in the bedroom | Move it, or buy a timer plug (about $20) set to cut power at 10:15pm | 5 |
+| 7.7 | PlayStation, when it is back | Set it up in a room that is not the bedroom. Decide the weekly hours before it is plugged in and tell Claude Code | 5 |
+
+The weekday timetable is on the app's Today screen from slice 1 and arrives in your phone's calendar as a subscription in slice 1b (due 19 December). Until then it is in the spec under "Weekday timetable".
+
+---
+
+## Part 8. Tidy up old projects (10 minutes, optional, saves no money)
+
+None of these cost anything now. The paused `finance-os` database is free while paused.
+
+| Where | What | How |
+| --- | --- | --- |
+| Vercel | `usa-trip` (the travel site) | `vercel.com`, open the project, **Settings > General**, scroll to the bottom, **Delete Project**, type the name |
+| Vercel | `themepreview`, `finance-os-saas` | The same, if you no longer want them |
+| Supabase | `finance-os` | Open the project, **Project Settings > General > Delete project** |
+| Mac | The folder `usa-trip-deploy` in your home folder | Move it to the Bin if you no longer need it |
+
+Do not delete `trading-platform` on Supabase or `trading-platform-app` on Vercel.
+
+---
+
+## Part 9. A day on the system (under 2 minutes of input)
+
+| When | You do | Everything else |
+| --- | --- | --- |
+| 7:30am | Walk to the phone and stop the alarm. One tap for energy, 20 seconds of talking | Wake time and time off the phone are recorded. The morning brief arrives as you stop the alarm |
+| Morning | Walk before any app | The walk and steps are sensed |
+| Any time | A craving: hold the Action Button | The timer, the menu and the follow-up run themselves |
+| Any time | Something worth keeping: double-tap the back and talk | It is filed for you overnight |
+| Any time | Finished a bottle: tap it | |
+| Paying | Tap the phone, NAB card | The purchase appears with its category and your pace |
+| 9pm | One tap for clean, 30 seconds of talking, the replay's two or three questions | Steps, apps, spending and the timeline are already there |
+| 10:15pm | Dock the phone | |
+| Monday | The review, 30 minutes | Prepared for you |
+
+---
+
+## Part 10. When something breaks
+
+| What you see | What to do |
+| --- | --- |
+| A feed is red on the Feeds screen | Open Setup. It names the step that stopped. Redo that step, or type `stuck:` in Claude Code |
+| A bank shows "as at" more than 2 days ago | In PocketSmith, open that bank's feed and reconnect it. The bank asks you to approve again |
+| The iPhone updated itself | Run the five-minute test in 4.7 |
+| No alerts arriving | **Settings > Notifications**, find the app, check it is allowed. Check no Focus is on |
+| The phone is lost or replaced | Tell Claude Code: "rotate the device key". Then redo Part 4 on the new phone |
+| Anything else | `stuck:` and what you see |
+
+---
+
+## Part 11. What it costs
+
+| Item | Cost |
+| --- | --- |
+| Supabase, the new project | About US$10 a month |
+| PocketSmith | About A$15 a month. Confirm at sign-up |
+| App hosting on Vercel | Expected to be free. Claude Code confirms |
+| NFC stickers | $10 to $15, once |
+| Timer plug, if you choose it | About $20, once |
+| Closing Westpac before 11 January | Saves about $450 |
