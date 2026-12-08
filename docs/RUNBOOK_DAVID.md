@@ -15,7 +15,7 @@ Claude Code builds everything. This is the list of things it cannot do for you: 
 
 | Date | What |
 | --- | --- |
-| Tonight, Tue 8 Dec | Part 1, and create the database (Part 3.4). The build has started |
+| Tonight, Tue 8 Dec | Part 1 (1.4 and 1.5 can wait), the database (3.4, done), the app on the phone with alerts (4.1 and 4.2), purchase alerts in the bank apps (5.3) |
 | Wed 9 Dec | Part 2: update the iPhone. Then type `phone` for the first device tests |
 | Fri 11 Dec | The quit-week pack on your phone: craving button, clean tap, dock alert (Part 4) |
 | Sun 13 Dec, 6pm | Part 6.5: the quit-day check. Re-check Mon 14 Dec, 6pm |
@@ -195,14 +195,15 @@ You should see: the app opens full screen, with no Safari bar.
 
 ### 4.2 Turn on alerts
 
-1. In the app, tap **Turn on alerts**, then **Allow**.
+1. In the app, tap **Setup** at the bottom. Tap **Turn on alerts**, then **Allow** on the iPhone's prompt. The step turns green.
+2. Tap **Send a test alert**. Lock the phone.
 
-You should see: a test alert within a minute.
+You should see: "David OS is connected" on the Lock Screen within a minute. Tap it: the app opens on Setup.
 
-If none arrives: **Settings > Notifications**, find the app, turn **Allow Notifications** on. Check that no Focus is on.
+If none arrives: **Settings > Notifications**, find **David OS**, turn **Allow Notifications** on. Check that no Focus is on. Then tap **Send another**.
 
-2. **Settings > Focus > Sleep > Apps**, and add the app to the allowed list, so the 10:15pm alert gets through Wind Down. Claude Code checks with you that a Home Screen app can be allowed there.
-3. **Settings > Notifications > the app > Show Previews > When Unlocked**, so nothing about cravings shows on the Lock Screen.
+3. **Settings > Focus > Sleep > Apps**, and add **David OS** to the allowed list, so the 10:15pm alert gets through Wind Down. If it is not offered in the list, tell Claude Code: it is checking that a Home Screen app can be allowed there.
+4. **Settings > Notifications > David OS > Show Previews > When Unlocked**, so nothing about cravings shows on the Lock Screen.
 
 ### 4.3 Add the shortcuts
 
@@ -426,6 +427,7 @@ Every device, charger, pen and accessory leaves the house the night before, not 
 | 7.5 | Why vault | A photo of your parents, one line on what they gave up, a short letter to yourself in December 2027. Keep them in a Notes folder until the app takes them in slice 2 (due 5 January) | 15 |
 | 7.6 | The TV in the bedroom | Move it, or buy a timer plug (about $20) set to cut power at 10:15pm | 5 |
 | 7.7 | PlayStation, when it is back | Set it up in a room that is not the bedroom. Decide the weekly hours before it is plugged in and tell Claude Code | 5 |
+| 7.8 | Two-step sign-in on the accounts that hold the system | Your Google account (it receives the app's sign-in codes), GitHub, Supabase and Vercel: open each one's security settings and turn on two-factor authentication, with a passkey where offered. On the Mac: **System Settings > Privacy & Security > FileVault**, on | 15 |
 
 The weekday timetable is on the app's Today screen from slice 1 and arrives in your phone's calendar as a subscription in slice 1b (due 19 December). Until then it is in the spec under "Weekday timetable".
 
