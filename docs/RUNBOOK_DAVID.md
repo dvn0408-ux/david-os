@@ -19,7 +19,7 @@ Claude Code builds everything. This is the list of things it cannot do for you: 
 | Wed 9 Dec | Part 2: update the iPhone. Then type `phone` for the first device tests |
 | Fri 11 Dec | The quit-week pack on your phone: craving button, clean tap, dock alert (Part 4) |
 | Sun 13 Dec, 6pm | Part 6.5: the quit-day check. Re-check Mon 14 Dec, 6pm |
-| Mon 14 Dec, evening | Every device and accessory leaves the house (Part 6.6) |
+| Mon 14 Dec, evening | Every device and accessory leaves the house (Part 6.6). Screen Time limit and the Home Screen strip (1.4, 1.5) |
 | Tue 15 Dec | Quit date |
 | 16 to 19 Dec | Part 5: banks connected, money on the Money screen |
 | By Sat 19 Dec | Christmas events entered (Part 6.3) |
@@ -68,6 +68,8 @@ You should hear it clearly. If not: **Settings > Sounds & Haptics**, raise the *
 
 ### 1.4 Screen Time limit for Instagram and TikTok (8 min)
 
+Decided 8 December: done on the evening of Monday 14 December, with 6.6, so it starts on the 15th.
+
 1. **Settings > Screen Time**. If it is off, turn it on.
 2. Scroll to the bottom: **Lock Screen Time Settings**. Set a 4-digit passcode that is different from your phone passcode. Enter your Apple Account when asked, for recovery.
 3. Tap **App Limits > Add Limit**.
@@ -81,6 +83,8 @@ You should see: one limit covering Instagram, TikTok and two websites, 1 hr, eve
 Leave **Downtime** off for now. Claude Code will test that it does not block the app before you use it.
 
 ### 1.5 Strip the pull (4 min)
+
+Decided 8 December: done on the evening of Monday 14 December, with 1.4.
 
 1. **Settings > Notifications > Instagram**. Turn **Allow Notifications** off. Do the same for **TikTok**.
 2. On the Home Screen, touch and hold **Instagram**, then **Remove App > Remove from Home Screen**. Do the same for **TikTok**.
