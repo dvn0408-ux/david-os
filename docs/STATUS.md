@@ -1,8 +1,8 @@
 # Status
 
-Updated 8 December 2026, 7:00pm, by Claude Code in session one (in progress). Rewritten at the end of every session.
+Updated 8 December 2026, 7:05pm, by Claude Code in session one (in progress). Rewritten at the end of every session.
 
-**Nothing is served on David's phone yet.** The ledger exists and is proven on the Mac. The real database does not exist yet.
+**Nothing is served on David's phone yet.** The real database `david-os` (Sydney, ref `ogsfevtsahobhmbfrsvj`) exists, holds the ledger, and the deployed `ingest` endpoint passed the 12-request proof against it. It holds two `test.ping` lines and no device.
 
 | | |
 | --- | --- |
@@ -11,13 +11,13 @@ Updated 8 December 2026, 7:00pm, by Claude Code in session one (in progress). Re
 | Events a day | 0 |
 | Nudges acted on | 0 |
 | Current slice | 1, "The ledger is alive", due Sunday 13 December. Built in the order below |
-| Next | David creates the database (RUNBOOK 3.4); link, deploy, prove remotely; then the Vercel skeleton |
+| Next | The Vercel project and skeleton app at its permanent address, sign-in by emailed code, push canary. Needs David's go-ahead and his choice of address |
 
 ## Build order (decided 8 December, so the 14 December gate passes)
 
 | When | What reaches the phone |
 | --- | --- |
-| Tue 8 Dec | Ledger, ingest and the device key, proven from the Mac. Real database created |
+| Tue 8 Dec | Ledger, ingest and the device key, proven on the real database from the Mac. Done |
 | Wed 9 Dec | iPhone on iOS 27.2. DOS Config, Log, Flush on the phone; bets 1 and 4 (triggers, import, offline queue) |
 | Thu 10 Dec | Skeleton app installed at its permanent address, signed in, push canary (bet 2). Cut-off 12pm: if a signed shortcut with a trigger has not imported and fired, the four gate shortcuts are hand-built on the Mac |
 | Fri 11 Dec | DOS Craving on the Action Button with the 10-minute follow-up push. Clean tap and morning confirmation. 10:15pm dock alert live for the first real night |
@@ -27,8 +27,8 @@ Updated 8 December 2026, 7:00pm, by Claude Code in session one (in progress). Re
 
 ## Waiting on David
 
-1. Part 1 of the runbook tonight: charger out of the bedroom, the 7:30am alarm, the Screen Time limit, NAB as the default card.
-2. Create the Supabase project `david-os` in Sydney (RUNBOOK 3.4, about US$10 a month, approved on 8 December) and paste its Project ID into the session. Then type the database password once when the link command asks.
+1. Part 1 of the runbook tonight: charger out of the bedroom, the 7:30am alarm, the Screen Time limit, NAB as the default card, and what Wallet shows for the NAB card (open question 5).
+2. "go ahead" for the Vercel project, and the app's permanent address (open question 2).
 3. Wednesday morning: the iOS 27 update (RUNBOOK Part 2), after the alarm, never overnight.
 
 ## Done so far
@@ -36,13 +36,13 @@ Updated 8 December 2026, 7:00pm, by Claude Code in session one (in progress). Re
 - 8 Dec: handover committed. Private repository `david-os` on GitHub (`dvn0408-ux`). Session-one questions answered and recorded in DECISIONS.
 - 8 Dec: append-only ledger (`ledger.event`, trigger blocks update, delete and truncate for every role), the event-kind registry with a JSON schema per kind, `ledger.ingest` (device key, validation, idempotency, 4am day key, future stamps, per-event rejection, raw bodies kept 90 days), the `ingest` edge function. 42 database checks and a 12-request HTTP proof pass locally, and each fails when its protection is removed.
 - 8 Dec: `scripts/set-secret.sh` (hidden input, declared names only, project guard), `scripts/new-device.sh` (key to the clipboard, hash in the database, revoke), `scripts/prove-ingest.sh` (local and remote).
+- 8 Dec: real database created by David (RUNBOOK 3.4), linked, both migrations pushed, `ingest` deployed, remote proof PASS 12 of 12. `.mcp.json` and `.env` written with the project ref. The CLI's `db push` printed a pg-delta certificate error from its diff step on the first run (the link had been made from a shell without the access token); re-linking from the signed-in session wrote the missing files, and `supabase migration list` confirms both migrations applied.
 - 8 Dec: an independent review of the whole plan: 31 findings. The decisions taken from it are in DECISIONS; the questions for David are in OPEN_QUESTIONS 36 to 40.
 
 ## Files the documents mention that do not exist yet
 
 | File | Written when |
 | --- | --- |
-| `.mcp.json`, `.env` | Tonight, once David gives the Project ID |
 | `docs/PHONE_SETUP.md` | After Wednesday's device tests (brief, section 8.7) |
 
 ## Dates that do not move
