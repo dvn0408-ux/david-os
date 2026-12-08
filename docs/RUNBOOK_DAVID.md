@@ -209,9 +209,9 @@ If none arrives: **Settings > Notifications**, find **David OS**, turn **Allow N
 3. **Settings > Focus > Sleep > Apps**, and add **David OS** to the allowed list, so the 10:15pm alert gets through Wind Down. Done 8 December.
 4. **Settings > Notifications > David OS > Show Previews > When Unlocked**, so nothing about cravings shows on the Lock Screen.
 
-### 4.3 Add the shortcuts
+### 4.3 Add the shortcuts (done 8 December)
 
-The shortcuts are built and signed on the Mac, added there, and the Shortcuts library carries them to the iPhone on its own. Nothing is typed on the phone.
+The shortcuts are built and signed on the Mac, added there, and the Shortcuts library carries them to the iPhone on its own. Nothing is typed on the phone. Done on 8 December; these are the steps for a rebuild or a new phone.
 
 1. In your own Terminal tab, paste this and press Return:
 
@@ -219,22 +219,21 @@ The shortcuts are built and signed on the Mac, added there, and the Shortcuts li
 scripts/build-pack.sh
 ```
 
-   Three windows open in Shortcuts: **DOS Log**, **DOS Flush**, **DOS Ping**. Click **Add Shortcut** in each.
-2. Then paste this and press Return. It makes the phone's key, builds **DOS Config** with the key inside, and opens it. The key is never shown, copied or typed anywhere.
+   Shortcuts opens **DOS Log**, **DOS Flush** and **DOS Ping** one after another. Most of the time it adds them on its own; if a window with **Add Shortcut** appears, click it.
+2. Then paste this and press Return. It makes the phone's key, builds **DOS Config** with the key inside, and adds it. The key is never shown, copied or typed anywhere.
 
 ```
 scripts/new-device.sh make iphone-17-pro
 ```
 
-   Click **Add Shortcut**. If the phone is ever lost or replaced, `scripts/new-device.sh revoke iphone-17-pro` stops that key.
-3. On the iPhone, open **Shortcuts**. Within a minute the four **DOS** shortcuts are there. If they are not after five minutes: Files app > iCloud Drive > **David OS**, tap each file, **Add Shortcut**. DOS Config travels only through the library, so tell Claude Code if that one is missing.
-4. Tap **DOS Config** once. Allow anything it asks for (files, the network). It says "Phone connected".
-5. Open David OS from its icon, **Setup**. Step 4, "The phone is logging", is green with the time of the heartbeat.
-6. Later shortcuts (from Friday) carry their automations inside them. Each arrives switched off: turn it on and choose **Run Immediately**.
+   If the phone is ever lost or replaced, `scripts/new-device.sh revoke iphone-17-pro` stops that key.
+3. **Replacing a shortcut.** Shortcuts has no "replace": adding a shortcut that already exists makes a second copy, and then nothing works. Before a rebuild, right-click the old tile in Shortcuts on the Mac, **Delete**, **Delete**. Claude Code cannot delete them; that step is yours.
+4. On the iPhone, open **Shortcuts**. Within a minute the four **DOS** shortcuts are there. If they are not after five minutes: Files app > iCloud Drive > **David OS**, tap each file, **Add Shortcut**. DOS Config travels only through the library, so tell Claude Code if that one is missing.
+5. Tap **DOS Config** once. The first run asks permission for the DavidOS folder, for running DOS Log and DOS Flush, and for the server: **Always Allow** on each, never Don't Allow. It says "Phone connected". Once per run it may also ask "Allow DOS Flush to delete 1 file": that is the queue being cleared after the server accepted the lines. Tap **Delete**, or **Always Allow** if offered.
+6. Open David OS from its icon, **Setup**. Step 4, "The phone is logging", is green with the time of the heartbeat.
+7. Later shortcuts (from Friday) carry their automations inside them. Each arrives switched off: turn it on and choose **Run Immediately**.
 
-**The offline test (bet 1).** Airplane Mode on. Tap **DOS Ping** twice; each says "Sent" with no numbers, because the server could not be reached and the lines are queued. Airplane Mode off, tap DOS Ping once more: it says accepted 3, or accepted 1 after the earlier two went through on their own. Setup's "Check again" shows the pings landed, with their true times.
-
-If the files will not import: Claude Code gives you `docs/PHONE_SETUP.md` and you create them by hand. Allow 45 minutes.
+**The offline test (bet 1). Passed 8 December, 9:58pm.** Aeroplane Mode on. Tap **DOS Ping** twice; each shows "could not connect" or "offline", because the lines are queued, not lost. Aeroplane Mode off, tap DOS Ping once more: it shows "Reply:" and the three lines land in one batch with their true times. Setup's "Check again" shows the count.
 
 ### 4.4 Buttons
 
