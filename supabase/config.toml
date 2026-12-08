@@ -436,3 +436,7 @@ verify_jwt = false
 # Called every minute by pg_cron through pg_net; idempotent, so it needs no caller check.
 [functions.rules]
 verify_jwt = false
+
+# Called every three hours by pg_cron through pg_net (ops.call_function); idempotent by idem, so it needs no caller check.
+[functions.pull-pocketsmith]
+verify_jwt = false

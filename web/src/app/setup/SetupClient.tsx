@@ -1,26 +1,144 @@
 "use client";
 
-// The first three proofs: installed, alerts on, a test alert delivered.
-// Bet 2 in the brief, section 4.
+// The Setup checklist and the two controls only the phone can press.
+// Law 3: it refreshes itself (router.refresh every 20 s while visible), so
+// there is no Check again button. A step is proven by the server's evidence
+// or it is not proven. Brief 13.1 Setup, bet 2 (push), runbook Part 4.
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
+import { Button, Notice, Row, Rows, Section, Stale, ageText, clock, dayText, type TierName } from "@/components/ui";
 import { createClient, functionsUrl } from "@/lib/supabase/client";
 
 type StepState = "todo" | "busy" | "done" | "failed";
+
+export type ServerStep = {
+  key: string;
+  title: string;
+  state: "proven" | "waiting" | "stale";
+  evidence: string | null;
+  at: string | null;
+  how: string | null;
+};
 
 export type SetupStatus = {
   phone: { name: string; made_at: string; last_seen_at: string | null; last_heartbeat_at: string | null; events: number; pings: number } | null;
   devices: { name: string; source: string; made_at: string; last_seen_at: string | null; events: number; pings: number }[];
   push: { subscriptions: number; last_sent_at: string | null; last_delivered: boolean | null; last_opened_at: string | null };
+  rules_last_tick?: string | null;
+  owner_set?: boolean | null;
+  steps?: ServerStep[];
 };
 
-function brisbane(iso: string | null | undefined): string | null {
-  if (!iso) return null;
-  return new Date(iso).toLocaleString("en-AU", { timeZone: "Australia/Brisbane", weekday: "short", hour: "numeric", minute: "2-digit" });
+export type Step = ServerStep & { href: string; tier: TierName };
+
+function withinMinutes(iso: string | null | undefined, minutes: number, now: Date): boolean {
+  return !!iso && now.getTime() - new Date(iso).getTime() < minutes * 60 * 1000;
 }
 
-function withinHours(iso: string | null | undefined, hours: number): boolean {
-  return !!iso && Date.now() - new Date(iso).getTime() < hours * 3600 * 1000;
+function dayKeyOf(iso: string): string {
+  const d = new Date(new Date(iso).getTime() - 4 * 3600 * 1000);
+  return d.toLocaleDateString("en-CA", { timeZone: "Australia/Brisbane" });
+}
+
+// The checklist. The server's `steps` when it has them (migration screens);
+// until then the same shape is built from the keys the server gives today, so
+// nothing is ever ticked that the ledger has not seen.
+export function buildSteps(status: SetupStatus | null, now: Date): Step[] {
+  const decorate = (s: ServerStep): Step => ({
+    ...s,
+    tier: s.state === "proven" ? "measured" : "unmeasured",
+    href: s.state === "proven" && s.at ? `/timeline?day=${dayKeyOf(s.at)}` : "/feeds",
+  });
+
+  if (status?.steps && Array.isArray(status.steps) && status.steps.length > 0) {
+    const steps = status.steps.map(decorate);
+    // The two rows the contract names must be there even if the server forgot them.
+    if (!steps.some((s) => /tick|rules/i.test(s.key))) steps.push(decorate(tickStep(status, now)));
+    if (!steps.some((s) => /check/i.test(s.key))) steps.push(decorate(checksStep()));
+    return steps;
+  }
+
+  const hb = status?.phone?.last_heartbeat_at ?? null;
+  const subs = status?.push?.subscriptions ?? 0;
+  const lastSent = status?.push?.last_sent_at ?? null;
+  const fallback: ServerStep[] = [
+    {
+      key: "signed_in",
+      title: "App installed and signed in",
+      state: status ? "proven" : "waiting",
+      evidence: status ? "This session answered as you" : null,
+      at: null,
+      how: "4.1",
+    },
+    {
+      key: "alerts",
+      title: "Alerts turned on",
+      state: subs > 0 ? "proven" : "waiting",
+      evidence: subs > 0 ? `${subs} live subscription${subs === 1 ? "" : "s"}${status?.push?.last_delivered ? ", last alert delivered" : lastSent ? ", last alert not confirmed delivered" : ""}` : null,
+      at: lastSent,
+      how: "4.2",
+    },
+    {
+      key: "phone_key",
+      title: "The phone's key",
+      state: status?.phone ? "proven" : "waiting",
+      evidence: status?.phone ? `${status.phone.name} active, ${status.phone.events} events` : null,
+      at: status?.phone?.made_at ?? null,
+      how: "4.3 step 2",
+    },
+    {
+      key: "heartbeat",
+      title: "Heartbeat (DOS Config)",
+      state: withinMinutes(hb, 24 * 60, now) ? "proven" : hb ? "stale" : "waiting",
+      evidence: hb ? `last heartbeat ${dayText(hb)} ${clock(hb)}` : null,
+      at: hb,
+      how: "4.3 step 5",
+    },
+    {
+      key: "craving",
+      title: "DOS Craving on the Action Button",
+      state: "waiting",
+      evidence: null,
+      at: null,
+      how: "4.4 step 1, then the craving test in 4.3",
+    },
+    {
+      key: "charger",
+      title: "Charger automations (DOS Docked, DOS Undocked)",
+      state: "waiting",
+      evidence: null,
+      at: null,
+      how: "4.3 step 7",
+    },
+    tickStep(status, now),
+    checksStep(),
+  ];
+  return fallback.map(decorate);
+}
+
+function tickStep(status: SetupStatus | null, now: Date): ServerStep {
+  const tick = status?.rules_last_tick ?? null;
+  const fresh = withinMinutes(tick, 3, now);
+  return {
+    key: "rules_tick",
+    title: "Rules tick every minute",
+    state: fresh ? "proven" : tick ? "stale" : "waiting",
+    evidence: tick ? `last tick ${clock(tick)}${fresh ? "" : `, ${ageText(tick, now)}`}` : "the cron has never run",
+    at: tick,
+    how: "Claude Code: ops.call_rules and the rules-every-minute cron",
+  };
+}
+
+function checksStep(): ServerStep {
+  return {
+    key: "nightly_checks",
+    title: "Nightly checks",
+    state: "waiting",
+    evidence: null,
+    at: null,
+    how: "Run at 3am Brisbane once the checks migration is live; the first verdict shows on Feeds",
+  };
 }
 
 // Browser facts read without an effect: null on the server, the truth once hydrated.
@@ -39,24 +157,44 @@ function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
   return out;
 }
 
-export function SetupClient({ initial }: { initial: SetupStatus | null }) {
-  const [status, setStatus] = useState<SetupStatus | null>(initial);
-  const [checking, setChecking] = useState(false);
+export function SetupClient({ initial, error, serverNow }: { initial: SetupStatus | null; error: string | null; serverNow: string }) {
+  const router = useRouter();
   const installed = useSyncExternalStore(never, isStandalone, () => null);
   const supported = useSyncExternalStore(never, canPush, () => null);
   const permission = useSyncExternalStore(never, permissionNow, () => "unknown" as const);
   const [subscribed, setSubscribed] = useState<StepState>("todo");
   const [canary, setCanary] = useState<StepState>("todo");
   const [detail, setDetail] = useState<string | null>(null);
+  const now = new Date(serverNow);
+  const steps = buildSteps(initial, now);
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js", { scope: "/" }).then(async (reg) => {
-        const sub = await reg.pushManager.getSubscription();
-        if (sub) setSubscribed("done");
-      }).catch(() => {});
+      navigator.serviceWorker
+        .register("/sw.js", { scope: "/" })
+        .then(async (reg) => {
+          const sub = await reg.pushManager.getSubscription();
+          if (sub) setSubscribed("done");
+        })
+        .catch(() => {});
     }
   }, []);
+
+  // Law 3: everything updates itself. The server re-renders the checklist
+  // every 20 seconds while this screen is in front.
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") router.refresh();
+    }, 20000);
+    const onShow = () => {
+      if (document.visibilityState === "visible") router.refresh();
+    };
+    document.addEventListener("visibilitychange", onShow);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onShow);
+    };
+  }, [router]);
 
   async function authHeader() {
     const { data } = await createClient().auth.getSession();
@@ -90,20 +228,11 @@ export function SetupClient({ initial }: { initial: SetupStatus | null }) {
       });
       if (!res.ok) throw new Error(`store ${res.status}`);
       setSubscribed("done");
-      setDetail("Stored on the server.");
+      setDetail("Stored on the server. The Alerts step turns green when the server confirms it.");
+      router.refresh();
     } catch (err) {
       setSubscribed("failed");
       setDetail(`Could not finish: ${(err as Error).message}. Try again, or type stuck: in Claude Code.`);
-    }
-  }
-
-  async function checkAgain() {
-    setChecking(true);
-    try {
-      const { data } = await createClient().schema("app").rpc("setup_status");
-      if (data) setStatus(data as SetupStatus);
-    } finally {
-      setChecking(false);
     }
   }
 
@@ -120,92 +249,97 @@ export function SetupClient({ initial }: { initial: SetupStatus | null }) {
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error ?? `send ${res.status}`);
       setCanary(body.sent > 0 ? "done" : "failed");
-      setDetail(`Sent to ${body.sent} device${body.sent === 1 ? "" : "s"}${body.failed ? `, ${body.failed} failed` : ""}. It should appear within a minute.`);
+      setDetail(`Sent to ${body.sent} device${body.sent === 1 ? "" : "s"}${body.failed ? `, ${body.failed} failed` : ""}. It should appear within a minute; tapping it is the proof.`);
     } catch (err) {
       setCanary("failed");
       setDetail(`Could not send: ${(err as Error).message}.`);
     }
   }
 
-  return (
-    <ol className="mt-8 flex flex-col gap-4">
-      <Step
-        n={1}
-        title="Installed to the Home Screen"
-        state={installed === null ? "busy" : installed ? "done" : "todo"}
-        note={installed === false ? "Open this address in Safari, tap Share, then Add to Home Screen. Then open the app from its icon." : "Opened from the icon."}
-      />
-      <Step
-        n={2}
-        title="Alerts turned on"
-        state={subscribed}
-        note={
-          supported === false
-            ? "This browser cannot receive alerts. Use the installed app from its icon."
-            : permission === "denied"
-              ? "Alerts are blocked. Settings > Notifications > David OS > Allow Notifications."
-              : subscribed === "done"
-                ? "This phone is registered for alerts."
-                : "One tap, then Allow."
-        }
-        action={
-          subscribed !== "done" && supported && installed ? (
-            <button onClick={turnOnAlerts} disabled={subscribed === "busy"} className="rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-accent-ink disabled:opacity-50">
-              {subscribed === "busy" ? "Working…" : "Turn on alerts"}
-            </button>
-          ) : null
-        }
-      />
-      <Step
-        n={3}
-        title="A test alert arrived"
-        state={canary === "todo" && status?.push.last_opened_at ? "done" : canary}
-        note={
-          status?.push.last_opened_at
-            ? `Tapped ${brisbane(status.push.last_opened_at)}. The tap was recorded.`
-            : canary === "done"
-              ? "Sent. Tap it when it lands."
-              : "Sends one alert to this phone through the real path."
-        }
-        action={
-          subscribed === "done" ? (
-            <button onClick={sendCanary} disabled={canary === "busy"} className="rounded-lg border border-accent px-4 py-2.5 text-sm font-medium text-accent disabled:opacity-50">
-              {canary === "busy" ? "Sending…" : canary === "done" ? "Send another" : "Send a test alert"}
-            </button>
-          ) : null
-        }
-      />
-      <Step
-        n={4}
-        title="The phone is logging"
-        state={checking ? "busy" : withinHours(status?.phone?.last_heartbeat_at, 24) ? "done" : "todo"}
-        note={
-          status?.phone
-            ? `${status.phone.name} · last heartbeat ${brisbane(status.phone.last_heartbeat_at) ?? "never"} · ${status.phone.events} event${status.phone.events === 1 ? "" : "s"} in the ledger`
-            : "No phone key yet. Run new-device.sh on the Mac, then tap DOS Config on the phone."
-        }
-        action={
-          <button onClick={checkAgain} disabled={checking} className="rounded-lg border border-line px-4 py-2.5 text-sm font-medium text-ink disabled:opacity-50">
-            {checking ? "Checking…" : "Check again"}
-          </button>
-        }
-      />
-      {detail && <li className="list-none text-sm text-muted">{detail}</li>}
-    </ol>
-  );
-}
+  const push = initial?.push;
 
-function Step({ n, title, state, note, action }: { n: number; title: string; state: StepState; note: string; action?: React.ReactNode }) {
-  const mark = state === "done" ? "✓" : state === "failed" ? "!" : state === "busy" ? "…" : String(n);
-  const colour = state === "done" ? "border-ok text-ok" : state === "failed" ? "border-bad text-bad" : "border-line text-muted";
   return (
-    <li className="flex gap-4 rounded-xl border border-line bg-surface p-4">
-      <div aria-hidden className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border font-mono text-sm ${colour}`}>{mark}</div>
-      <div className="flex-1">
-        <h2 className="font-medium">{title}</h2>
-        <p className="mt-1 text-sm text-muted">{note}</p>
-        {action && <div className="mt-3">{action}</div>}
-      </div>
-    </li>
+    <>
+      {error && <Notice kind="bad">The ledger could not be read: {error}. The checklist below is what the browser knows, nothing more.</Notice>}
+      {initial && initial.owner_set === false && (
+        <Notice kind="warn">This sign-in is not the owner the server knows. Alerts and writes go nowhere until that is fixed.</Notice>
+      )}
+
+      <Section title="This phone" aside={<span className="text-[12px]">what the browser reports</span>}>
+        <Rows>
+          <Row
+            title="Opened from the Home Screen icon"
+            meta={installed === null ? "Checking…" : installed ? "Running as the installed app" : "Open this address in Safari, tap Share, then Add to Home Screen. Then open the app from its icon (runbook 4.1)."}
+            state={installed === null ? "muted" : installed ? "ok" : "warn"}
+            href="/setup"
+          />
+          <Row
+            title="Alert permission"
+            meta={
+              supported === false
+                ? "This browser cannot receive alerts. Use the installed app from its icon."
+                : permission === "denied"
+                  ? "Blocked. Settings > Notifications > David OS > Allow Notifications."
+                  : permission === "granted"
+                    ? subscribed === "done"
+                      ? "Allowed and this phone is registered."
+                      : "Allowed. Register this phone with the button below."
+                    : "Not asked yet. One tap, then Allow."
+            }
+            state={permission === "denied" || supported === false ? "bad" : permission === "granted" && subscribed === "done" ? "ok" : "warn"}
+            href="/setup"
+          />
+          <Row
+            title="Last alert"
+            meta={
+              push?.last_sent_at
+                ? `sent ${dayText(push.last_sent_at)} ${clock(push.last_sent_at)} · ${push.last_delivered ? "delivered" : "delivery not confirmed"}${
+                    push.last_opened_at ? ` · tapped ${clock(push.last_opened_at)}` : " · not tapped"
+                  }`
+                : "None sent yet"
+            }
+            tier={push?.last_sent_at ? "measured" : "unmeasured"}
+            trailing={<Stale asOf={push?.last_sent_at ?? null} now={now} warnAfterMinutes={26 * 60} />}
+            state={push?.last_opened_at ? "ok" : push?.last_sent_at ? "warn" : "muted"}
+            href="/gate"
+          />
+        </Rows>
+        <div className="mt-3 space-y-2">
+          {subscribed !== "done" && supported && installed && permission !== "denied" && (
+            <Button onClick={turnOnAlerts} disabled={subscribed === "busy"}>
+              {subscribed === "busy" ? "Working…" : "Turn on alerts"}
+            </Button>
+          )}
+          {subscribed === "done" && (
+            <Button kind="secondary" onClick={sendCanary} disabled={canary === "busy"}>
+              {canary === "busy" ? "Sending…" : canary === "done" ? "Send another test alert" : "Send a test alert"}
+            </Button>
+          )}
+        </div>
+        {detail && <Notice kind={subscribed === "failed" || canary === "failed" ? "bad" : "ok"}>{detail}</Notice>}
+      </Section>
+
+      <Section title="Proven by the server" aside={<span>{steps.filter((s) => s.state === "proven").length} of {steps.length}</span>}>
+        <Rows>
+          {steps.map((s) => (
+            <Row
+              key={s.key}
+              title={s.title}
+              meta={
+                s.state === "proven"
+                  ? [s.evidence, s.at ? `${dayText(s.at)} ${clock(s.at)}` : null].filter(Boolean).join(" · ") || "proven"
+                  : s.state === "stale"
+                    ? [s.evidence ?? (s.at ? `${ageText(s.at, now)} old` : null), s.how ? `Redo: runbook ${s.how}` : null].filter(Boolean).join(" · ")
+                    : [s.evidence, s.how ? `Runbook ${s.how}` : null].filter(Boolean).join(" · ") || "Not seen yet"
+              }
+              tier={s.tier}
+              trailing={s.state === "proven" ? "proven" : s.state === "stale" ? "stale" : "waiting"}
+              state={s.state === "proven" ? "ok" : s.state === "stale" ? "bad" : "muted"}
+              href={s.href}
+            />
+          ))}
+        </Rows>
+      </Section>
+    </>
   );
 }

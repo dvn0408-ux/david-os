@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(60);
+select plan(115);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values ('00000000-0000-0000-0000-00000000d0d0', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
@@ -22,6 +22,11 @@ values ('00000000-0000-0000-0000-00000000beef', '00000000-0000-0000-0000-0000000
         'stranger@example.com', '', now(), now(), now());
 insert into ops.push_subscription (id, user_id, endpoint, p256dh, auth) values
   ('00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-00000000beef', 'https://push.example/a3', repeat('k', 40), repeat('a', 16));
+
+-- The rules added on 9 December (N2, N3, N7, N9, N13, N14) are switched off
+-- for the N1 and N6 checks above their own section, so a silent feed in these
+-- fixtures does not queue an N14 into their counts. They are tested below.
+update nudge.rule set enabled = false where key in ('N2', 'N3', 'N7', 'N9', 'N13', 'N14');
 
 -- The phone writes one event at a Brisbane time; the server clock is the same moment.
 create function pg_temp.phone(kind text, at text, payload jsonb default '{}') returns uuid language sql as $$
@@ -163,6 +168,175 @@ reset role;
 -- The event written by the app carries the app source and the self-reported tier.
 select is((select source || '/' || tier from ledger.event where kind = 'clean.status' limit 1), 'app/self_reported',
           'an app write is marked app and self-reported');
+
+-- ---------------------------------------------------------------------------
+-- The rules added on 9 December. Fixtures live in January 2027, after the
+-- N1 and N6 fixtures above, with the owner's one live subscription.
+update nudge.rule set enabled = true where key in ('N2', 'N3', 'N7', 'N9', 'N13', 'N14');
+create function pg_temp.sent(rule text, slot_like text default '%') returns bigint language sql as $$
+  select count(*) from nudge.sent where rule_key = rule and coalesce(slot, '') like slot_like $$;
+create function pg_temp.acted(rule text, slot_like text) returns timestamptz language sql as $$
+  select acted_at from nudge.sent where rule_key = rule and slot like slot_like $$;
+
+-- N2: off the dock in the night. Docked 10pm on 5 January, picked up 1:12am.
+select pg_temp.phone('charger.connected', '2027-01-05T22:00:00+10:00');
+select pg_temp.phone('charger.disconnected', '2027-01-06T01:12:00+10:00');
+select pg_temp.tick('2027-01-06T01:15:00+10:00');
+select is(pg_temp.sent('N2'), 0::bigint, 'N2 waits ten minutes for the phone to come back');
+select pg_temp.tick('2027-01-06T01:23:00+10:00');
+select is(pg_temp.sent('N2'), 1::bigint, 'N2 fires ten minutes after a night pick-up, inside quiet hours');
+select is((select body from nudge.sent where rule_key = 'N2'), 'Phone is off the dock at 1:12am. Dock it.', 'N2 names the time of the pick-up');
+select is((select slot from nudge.sent where rule_key = 'N2'), '2027-01-05 night', 'N2 belongs to the night it happened (the 4am rule)');
+select pg_temp.tick('2027-01-06T01:24:00+10:00');
+select is(pg_temp.sent('N2'), 1::bigint, 'N2 fires once a night');
+select pg_temp.phone('charger.connected', '2027-01-06T01:30:00+10:00');
+select pg_temp.tick('2027-01-06T01:31:00+10:00');
+select is(pg_temp.acted('N2', '2027-01-05 night'), timestamptz '2027-01-06T01:30:00+10:00', 'N2 is acted on when the charger connects within 10 minutes');
+-- A second pick-up the same night, docked again inside ten minutes: nothing.
+select pg_temp.phone('charger.disconnected', '2027-01-06T02:40:00+10:00');
+select pg_temp.phone('charger.connected', '2027-01-06T02:45:00+10:00');
+select pg_temp.tick('2027-01-06T02:51:00+10:00');
+select is(pg_temp.sent('N2'), 1::bigint, 'a pick-up docked again inside ten minutes does not fire N2');
+-- Must not fire: an evening pick-up, and a night pick-up with no dock before it.
+select pg_temp.phone('charger.connected', '2027-01-06T19:00:00+10:00');
+select pg_temp.phone('charger.disconnected', '2027-01-06T20:00:00+10:00');
+select pg_temp.tick('2027-01-06T20:12:00+10:00');
+select is(pg_temp.sent('N2'), 1::bigint, 'a pick-up at 8pm is not a night pick-up');
+select pg_temp.phone('charger.disconnected', '2027-01-07T23:30:00+10:00');
+select pg_temp.tick('2027-01-07T23:42:00+10:00');
+select is(pg_temp.sent('N2'), 1::bigint, 'a night pick-up with no dock that night does not fire N2');
+
+-- N3: no alarm stopped by 7:45am on 8 January.
+select pg_temp.tick('2027-01-08T07:44:00+10:00');
+select is(pg_temp.sent('N3'), 0::bigint, 'N3 does not fire before 7:45');
+select pg_temp.tick('2027-01-08T07:46:00+10:00');
+select is(pg_temp.sent('N3', '2027-01-08 07:45'), 1::bigint, 'N3 fires at 7:45 when no alarm has been stopped since 5am');
+select pg_temp.tick('2027-01-08T07:47:00+10:00');
+select is(pg_temp.sent('N3'), 1::bigint, 'N3 fires once a morning');
+select pg_temp.phone('alarm.stopped', '2027-01-08T08:05:00+10:00', '{"label":"Wake"}');
+select pg_temp.tick('2027-01-08T08:06:00+10:00');
+select is(pg_temp.acted('N3', '2027-01-08 07:45'), timestamptz '2027-01-08T08:05:00+10:00', 'N3 is acted on when the alarm stops within 30 minutes');
+select pg_temp.phone('alarm.stopped', '2027-01-09T07:20:00+10:00', '{"label":"Wake"}');
+select pg_temp.tick('2027-01-09T07:46:00+10:00');
+select is(pg_temp.sent('N3'), 1::bigint, 'N3 stays quiet when the alarm was stopped');
+
+-- N13: 9pm.
+select pg_temp.tick('2027-01-08T20:59:00+10:00');
+select is(pg_temp.sent('N13'), 0::bigint, 'N13 does not fire before 9pm');
+select pg_temp.tick('2027-01-08T21:01:00+10:00');
+select is(pg_temp.sent('N13', '2027-01-08 21:00'), 1::bigint, 'N13 fires at 9pm');
+select pg_temp.tick('2027-01-08T21:02:00+10:00');
+select is(pg_temp.sent('N13'), 1::bigint, 'N13 fires once a night');
+select pg_temp.phone('clean.status', '2027-01-08T21:30:00+10:00', '{"substance":"weed","clean":true,"date":"2027-01-08"}');
+select pg_temp.tick('2027-01-08T21:31:00+10:00');
+select is(pg_temp.acted('N13', '2027-01-08 21:00'), timestamptz '2027-01-08T21:30:00+10:00', 'N13 is acted on by a clean mark that night');
+select pg_temp.phone('checkin.evening', '2027-01-09T20:30:00+10:00', '{"text":"ok"}');
+select pg_temp.tick('2027-01-09T21:01:00+10:00');
+select is(pg_temp.sent('N13'), 1::bigint, 'N13 stays quiet when the evening check-in is already in');
+
+-- N7: Instagram plus TikTok at 45, then 60 minutes. 10 January.
+select pg_temp.phone('app.opened', '2027-01-10T10:00:00+10:00', '{"app":"instagram"}');
+select pg_temp.phone('app.closed', '2027-01-10T10:30:00+10:00', '{"app":"instagram"}');
+select pg_temp.phone('app.opened', '2027-01-10T12:00:00+10:00', '{"app":"tiktok"}');
+select pg_temp.phone('app.closed', '2027-01-10T12:10:00+10:00', '{"app":"tiktok"}');
+select pg_temp.tick('2027-01-10T12:11:00+10:00');
+select is(pg_temp.sent('N7'), 0::bigint, 'N7 is quiet at 40 minutes');
+select pg_temp.phone('app.opened', '2027-01-10T13:00:00+10:00', '{"app":"tiktok"}');
+select pg_temp.tick('2027-01-10T13:06:00+10:00');
+select is(pg_temp.sent('N7', '2027-01-10 45'), 1::bigint, 'N7 fires when the open session carries the total past 45');
+select is((select body from nudge.sent where rule_key = 'N7' and slot = '2027-01-10 45'), '45 of 60 minutes used.', 'N7 says 45 of 60');
+select pg_temp.tick('2027-01-10T13:07:00+10:00');
+select is(pg_temp.sent('N7'), 1::bigint, 'N7 fires once per slot');
+select pg_temp.tick('2027-01-10T13:30:00+10:00');
+select is(pg_temp.sent('N7', '2027-01-10 60'), 1::bigint, 'an open with no close is capped at 20 minutes; N7 fires at 60');
+select alike((select body from nudge.sent where rule_key = 'N7' and slot = '2027-01-10 60'), '60 of 60 minutes used.%', 'N7 says the allowance is used');
+select pg_temp.phone('app.opened', '2027-01-10T14:00:00+10:00', '{"app":"instagram"}');
+select pg_temp.phone('app.closed', '2027-01-10T14:10:00+10:00', '{"app":"instagram"}');
+select pg_temp.tick('2027-01-11T04:01:00+10:00');
+select is(pg_temp.acted('N7', '2027-01-10 60'), null, 'a later session over 5 minutes means N7 was not acted on');
+select pg_temp.phone('app.opened', '2027-01-12T09:00:00+10:00', '{"app":"instagram"}');
+select pg_temp.phone('app.closed', '2027-01-12T09:46:00+10:00', '{"app":"instagram"}');
+select pg_temp.tick('2027-01-12T09:47:00+10:00');
+select is(pg_temp.sent('N7', '2027-01-12 45'), 1::bigint, 'N7 fires on a closed session past 45');
+select pg_temp.phone('app.opened', '2027-01-12T10:00:00+10:00', '{"app":"instagram"}');
+select pg_temp.phone('app.closed', '2027-01-12T10:03:00+10:00', '{"app":"instagram"}');
+select pg_temp.tick('2027-01-13T04:01:00+10:00');
+select is(pg_temp.acted('N7', '2027-01-12 45'), timestamptz '2027-01-13T04:00:00+10:00', 'N7 is acted on at the day''s end when no later session passed 5 minutes');
+
+-- N9: a tobacco or vaping purchase.
+select pg_temp.phone('pay.tapped', '2027-01-14T15:00:00+10:00', '{"merchant":"FREECHOICE TOBACCONIST","amount":"$32.00","card":"NAB"}') as vape_tap \gset
+select pg_temp.tick('2027-01-14T15:03:00+10:00');
+select is(pg_temp.sent('N9'), 1::bigint, 'N9 fires within 10 minutes of a vaping purchase');
+select is((select url || '|' || about_event_id::text from nudge.sent where rule_key = 'N9'), '/clean?slip=1|' || :'vape_tap', 'N9 opens the slip form and names the purchase');
+select pg_temp.phone('bank.notified', '2027-01-14T15:01:00+10:00', '{"app":"NAB","raw":"You spent $32.00 at FREECHOICE TOBACCONIST on your NAB card ending 5678"}');
+select pg_temp.tick('2027-01-14T15:04:00+10:00');
+select is(pg_temp.sent('N9'), 1::bigint, 'the bank alert for the same purchase does not fire N9 again');
+select pg_temp.phone('pay.tapped', '2027-01-14T23:30:00+10:00', '{"merchant":"VAPE KING","amount":"$25.00","card":"NAB"}');
+select pg_temp.tick('2027-01-14T23:35:00+10:00');
+select is(pg_temp.sent('N9'), 2::bigint, 'N9 fires inside quiet hours');
+select pg_temp.phone('slip.logged', '2027-01-14T23:50:00+10:00', '{"substance":"vape","what":"bought one"}');
+select pg_temp.tick('2027-01-14T23:51:00+10:00');
+select is((select acted_at from nudge.sent where rule_key = 'N9' and sent_at = '2027-01-14T23:35:00+10:00'), timestamptz '2027-01-14T23:50:00+10:00',
+          'N9 is acted on when a slip is logged within 2 hours');
+select pg_temp.phone('pay.tapped', '2027-01-15T10:00:00+10:00', '{"merchant":"Woolworths","amount":"$40.00","card":"NAB"}');
+select pg_temp.tick('2027-01-15T10:02:00+10:00');
+select is(pg_temp.sent('N9'), 2::bigint, 'groceries do not fire N9');
+select pg_temp.phone('pay.tapped', '2027-01-15T11:00:00+10:00', '{"merchant":"TSG Jindalee","amount":"$30.00","card":"NAB"}');
+select pg_temp.tick('2027-01-15T11:20:00+10:00');
+select is(pg_temp.sent('N9'), 2::bigint, 'a vaping purchase first seen after 10 minutes is not nudged late');
+
+-- N14: a feed silent past its gap. The heartbeat expects 26 hours.
+select pg_temp.phone('heartbeat', '2027-01-20T08:00:00+10:00', '{"battery":70}');
+select pg_temp.tick('2027-01-21T09:00:00+10:00');
+select is(pg_temp.sent('N14', '% heartbeat'), 0::bigint, 'N14 is quiet inside the gap');
+select pg_temp.tick('2027-01-21T10:30:00+10:00');
+select is(pg_temp.sent('N14', '2027-01-21 heartbeat'), 1::bigint, 'N14 fires when the heartbeat is silent past 26 hours');
+select alike((select body from nudge.sent where slot = '2027-01-21 heartbeat'), 'No heartbeat for 26 hours.%', 'N14 names the kind and the hours');
+select pg_temp.tick('2027-01-21T10:31:00+10:00');
+select is(pg_temp.sent('N14', '2027-01-21 heartbeat'), 1::bigint, 'N14 fires once per kind per day');
+select pg_temp.phone('heartbeat', '2027-01-21T11:00:00+10:00', '{"battery":71}');
+select pg_temp.tick('2027-01-21T11:01:00+10:00');
+select is(pg_temp.acted('N14', '2027-01-21 heartbeat'), timestamptz '2027-01-21T11:00:00+10:00', 'N14 is acted on when the kind reports again');
+select is(pg_temp.sent('N14', '% health.steps'), 0::bigint, 'a kind that has never reported does not fire N14');
+select is(pg_temp.sent('N14', '% water.logged'), 0::bigint, 'a kind with no expected gap does not fire N14');
+select pg_temp.tick('2027-01-22T23:00:00+10:00');
+select is(pg_temp.sent('N14', '2027-01-22 heartbeat'), 0::bigint, 'N14 keeps quiet hours');
+select pg_temp.tick('2027-01-23T08:00:00+10:00');
+select is(pg_temp.sent('N14', '2027-01-23 heartbeat'), 1::bigint, 'N14 fires once quiet hours end');
+
+-- The attention budget: 8 a day, not counting N2, N6 and N9.
+insert into nudge.sent (rule_key, title, body, url, subscription_id, slot, sent_at)
+select 'N14', 'x', 'x', '/setup', '00000000-0000-0000-0000-0000000000a1', '2027-02-01 k' || i, '2027-02-01T10:00:00+10:00' from generate_series(1, 8) i;
+select is(pg_temp.tick('2027-02-01T21:01:00+10:00') -> 'budget_left', '0'::jsonb, 'eight sends use the day''s budget');
+select is(pg_temp.sent('N13', '2027-02-01 21:00'), 0::bigint, 'N13 does not fire when the budget is spent');
+select pg_temp.phone('pay.tapped', '2027-02-01T21:02:00+10:00', '{"merchant":"VAPE KING","amount":"$25.00","card":"NAB"}');
+select pg_temp.tick('2027-02-01T21:03:00+10:00');
+select is(pg_temp.sent('N9'), 3::bigint, 'N9 is exempt from the budget');
+insert into nudge.sent (rule_key, title, body, url, subscription_id, slot, sent_at)
+select 'N14', 'x', 'x', '/setup', '00000000-0000-0000-0000-0000000000a1', '2027-02-02 k' || i, '2027-02-02T10:00:00+10:00' from generate_series(1, 6) i;
+select pg_temp.tick('2027-02-02T21:01:00+10:00');
+select is(pg_temp.sent('N13', '2027-02-02 21:00'), 1::bigint, 'with two sends left N13 still fires');
+select is(pg_temp.sent('N14', '2027-02-02 heartbeat'), 0::bigint, 'N14 leaves the last two sends for the dock alert');
+
+-- The known-bad fixture for each new rule: switched off, it must not fire.
+update nudge.rule set enabled = false where key in ('N2', 'N3', 'N7', 'N9', 'N13', 'N14');
+select pg_temp.phone('charger.connected', '2027-02-10T22:00:00+10:00');
+select pg_temp.phone('charger.disconnected', '2027-02-11T01:00:00+10:00');
+select pg_temp.tick('2027-02-11T01:12:00+10:00');
+select is(pg_temp.sent('N2'), 1::bigint, 'a disabled N2 does not fire');
+select pg_temp.tick('2027-02-11T07:46:00+10:00');
+select is(pg_temp.sent('N3'), 1::bigint, 'a disabled N3 does not fire');
+select pg_temp.phone('app.opened', '2027-02-11T09:00:00+10:00', '{"app":"instagram"}');
+select pg_temp.phone('app.closed', '2027-02-11T10:10:00+10:00', '{"app":"instagram"}');
+select pg_temp.tick('2027-02-11T10:11:00+10:00');
+select is(pg_temp.sent('N7', '2027-02-11 %'), 0::bigint, 'a disabled N7 does not fire');
+select pg_temp.phone('pay.tapped', '2027-02-11T12:00:00+10:00', '{"merchant":"VAPE KING","amount":"$25.00","card":"NAB"}');
+select pg_temp.tick('2027-02-11T12:01:00+10:00');
+select is(pg_temp.sent('N9'), 3::bigint, 'a disabled N9 does not fire');
+select pg_temp.tick('2027-02-11T21:01:00+10:00');
+select is(pg_temp.sent('N13', '2027-02-11 21:00'), 0::bigint, 'a disabled N13 does not fire');
+select is(pg_temp.sent('N14', '2027-02-11 %'), 0::bigint, 'a disabled N14 does not fire');
+update nudge.rule set enabled = true where key in ('N2', 'N3', 'N7', 'N9', 'N13', 'N14');
 
 select * from finish();
 rollback;

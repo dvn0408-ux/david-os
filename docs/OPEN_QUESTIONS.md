@@ -9,31 +9,21 @@ Every open decision is here, each with a default. If David has not answered by t
 | 9 | Replacements offered for each craving need | The spec's menu: calm (walk, music, shower, slow breathing), escape (book, podcast walk, a project), stimulation (gym, a hard problem, a sales call), bored (the next-thing list), reward (the reward ladder) |
 | 10 | Score weights | The table in the brief, section 10. Clean is 25 of 100 |
 | 12 | The look: its own identity, or the trading platform's visual system? | Its own identity, the same design laws |
-| 13 | How his employer appears on the ubank statement, to recognise pay | Find the largest regular credit in the 90-day history and ask him to confirm |
 
 ## Slice 1b
 
 | # | Question | Default |
 | --- | --- | --- |
-| 17 | Every event from 20 December to 2 January: who, where, his role, his line, leave time, alcohol cap | He enters them in the app; the RUNBOOK has the prompt |
-| 18 | The PlayStation's weekly limit, and how its time is logged | He names the hours. An NFC sticker on the console: tap to start, tap to stop |
-| 19 | The TV in the bedroom: move it, or a timer plug that cuts power at 10:15pm? | Timer plug |
-| 37 | Start the event plan at 15 December, not 20, to cover work Christmas events, with week one's alcohol cap at zero? | Yes |
 | 38 | NAB in December: with Westpac closing, all spending lands on a $6,000 limit before autopay starts. Pay it down mid-cycle from ubank, and keep Up in Wallet as the backup? | Yes to both. Money shows NAB's available credit |
-| 39 | Before closing Westpac: does anything rely on the card (travel insurance on a booked trip, an extended warranty on something bought with it)? | He checks. The runbook has the step |
 
 ## Slice 2
 
 | # | Question | Default |
 | --- | --- | --- |
 | 20 | A hard receipt for clean (home test strips)? | No. His word plus the purchase cross-check |
-| 21 | Rewards for the first three milestones (72 hours clean, the first four-gym week, the first month under budget) | He picks what he actually wants |
-| 22 | Fun budget each month | A fixed amount he chooses |
-| 23 | Commission split for big months | 50% deposit and investing, 30% emergency or trading pot, 20% fun |
 | 24 | Budget limits per category | Proposed from 90 days of data; he confirms |
 | 25 | Places to log beyond home and the gym | None |
 | 26 | Go-ahead to create the three scheduled Claude runs, and whether event-driven runs are allowed | Ask when the operator connection passes its tests |
-| 27 | Alcohol cap on event days | A number set before each event |
 
 ## Slice 3
 

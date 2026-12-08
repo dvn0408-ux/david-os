@@ -1,17 +1,122 @@
 @import "tailwindcss";
 
-/* Light theme first. Every pair below clears WCAG AA on white. */
+/*
+  David OS visual tokens. Its own identity: warm paper, deep green, one face
+  (Geist) with tight tracking at display sizes, hairline rules, no cards in
+  cards. Light is first; dark is equal. Every text colour below clears WCAG AA
+  (4.5:1) for small text on both background and surface. Ratios computed
+  with the WCAG 2.x formula (scratch script contrast.mjs, 9 Dec 2026).
+
+  Light                                   on background  on surface
+    --background  #fbfaf7  paper
+    --surface     #f3f1eb  a sheet laid on the paper (pressed rows, sheets)
+    --line        #dcd8ce  hairline rule (non-text, 1.36:1; decorative only)
+    --ink         #1c1b18  text                 16.50          15.25
+    --muted       #5b5950  captions, tiers       6.73           6.22
+    --accent      #1f5f4a  action, active tab    7.20           6.65
+    --accent-ink  #fbfaf7  text on accent        7.20 on accent
+    --ok          #1f6f3f  proven, clean         5.91           5.46
+    --warn        #9a5b00  stale, waiting        5.20           4.80
+    --bad         #b3261e  failed, slipped       6.26           5.79
+    --ok-bg       #e4f1e8  ok on it 5.30, ink on it 14.80
+    --warn-bg     #f8ebd6  warn on it 4.61, ink on it 14.64
+    --bad-bg      #f9e2df  bad on it 5.28, ink on it 13.92
+
+  Dark                                    on background  on surface
+    --background  #141412
+    --surface     #1e1d1a
+    --line        #36342e  (non-text, 1.48:1)
+    --ink         #f1efe8                       16.03          14.65
+    --muted       #b4b0a4                        8.51           7.78
+    --accent      #7fcfae                       10.05           9.18
+    --accent-ink  #141412                       10.05 on accent
+    --ok          #7fcf9a                        9.92           9.07
+    --warn        #f0b35c                        9.93           9.08
+    --bad         #ff9b94                        9.11           8.32
+    --ok-bg       #1b2b22  ok on it 7.98
+    --warn-bg     #2d2415  warn on it 8.23
+    --bad-bg      #301b19  bad on it 8.00
+
+  Type: Geist for everything, Geist Mono for tier marks and kinds. Display
+  sizes 60/36/32 px with negative tracking; body 17 px; captions 15/14/13;
+  tier marks 11 px uppercase mono (AA holds: muted on background 6.73:1).
+  Space: 20 px gutters, 32 px between sections, rows 56 px tall minimum.
+  Radius: 12 px on buttons, 16 px on the next bar, 0 on rows (hairlines).
+  Shell heights: --nav-h 56 px + safe area; --next-h 72 px.
+*/
+
 :root {
-  --background: #ffffff;
-  --surface: #f5f6f8;
-  --line: #d9dde3;
-  --ink: #111827;      /* 17.4:1 on white */
-  --muted: #4b5563;    /* 7.6:1 */
-  --accent: #1d4ed8;   /* 6.3:1 */
-  --accent-ink: #ffffff;
-  --ok: #047857;       /* 5.0:1 */
-  --warn: #b45309;     /* 4.6:1 */
-  --bad: #b91c1c;      /* 5.9:1 */
+  --background: #fbfaf7;
+  --surface: #f3f1eb;
+  --line: #dcd8ce;
+  --ink: #1c1b18;
+  --muted: #5b5950;
+  --accent: #1f5f4a;
+  --accent-ink: #fbfaf7;
+  --ok: #1f6f3f;
+  --warn: #9a5b00;
+  --bad: #b3261e;
+  --ok-bg: #e4f1e8;
+  --warn-bg: #f8ebd6;
+  --bad-bg: #f9e2df;
+
+  --nav-h: 3.5rem;
+  --next-h: 4.5rem;
+  color-scheme: light;
+}
+
+/* Dark is equal. Follows the system unless a scope forces one (the /design mockup). */
+@media (prefers-color-scheme: dark) {
+  :root:not(.theme-light) {
+    --background: #141412;
+    --surface: #1e1d1a;
+    --line: #36342e;
+    --ink: #f1efe8;
+    --muted: #b4b0a4;
+    --accent: #7fcfae;
+    --accent-ink: #141412;
+    --ok: #7fcf9a;
+    --warn: #f0b35c;
+    --bad: #ff9b94;
+    --ok-bg: #1b2b22;
+    --warn-bg: #2d2415;
+    --bad-bg: #301b19;
+    color-scheme: dark;
+  }
+}
+
+.theme-light {
+  --background: #fbfaf7;
+  --surface: #f3f1eb;
+  --line: #dcd8ce;
+  --ink: #1c1b18;
+  --muted: #5b5950;
+  --accent: #1f5f4a;
+  --accent-ink: #fbfaf7;
+  --ok: #1f6f3f;
+  --warn: #9a5b00;
+  --bad: #b3261e;
+  --ok-bg: #e4f1e8;
+  --warn-bg: #f8ebd6;
+  --bad-bg: #f9e2df;
+  color-scheme: light;
+}
+
+.theme-dark {
+  --background: #141412;
+  --surface: #1e1d1a;
+  --line: #36342e;
+  --ink: #f1efe8;
+  --muted: #b4b0a4;
+  --accent: #7fcfae;
+  --accent-ink: #141412;
+  --ok: #7fcf9a;
+  --warn: #f0b35c;
+  --bad: #ff9b94;
+  --ok-bg: #1b2b22;
+  --warn-bg: #2d2415;
+  --bad-bg: #301b19;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -25,25 +130,100 @@
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
+  --color-ok-bg: var(--ok-bg);
+  --color-warn-bg: var(--warn-bg);
+  --color-bad-bg: var(--bad-bg);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
 html {
-  color-scheme: light;
   -webkit-text-size-adjust: 100%;
+  background: var(--background);
 }
 
 body {
   background: var(--background);
   color: var(--ink);
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  font-size: 17px;
+  line-height: 1.45;
   padding-top: env(safe-area-inset-top);
-  padding-bottom: env(safe-area-inset-bottom);
   -webkit-tap-highlight-color: transparent;
+  font-feature-settings: "ss01", "cv11";
+}
+
+a {
+  color: inherit;
+}
+
+/* Display type: tight, heavy, never letter-spaced wide. */
+.display {
+  letter-spacing: -0.02em;
+  font-feature-settings: "ss01", "cv11", "tnum";
+}
+
+/* The page body leaves room for the next bar, the tabs and the home indicator. */
+.screen {
+  padding-bottom: calc(var(--nav-h) + var(--next-h) + env(safe-area-inset-bottom) + 1.5rem);
+}
+
+/* The next action sits just above the tabs, inside thumb reach. */
+.next-bar {
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 0.5rem);
+}
+
+.nav {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Rows on hairlines, never in cards. */
+.rows > .row + .row {
+  border-top: 1px solid var(--line);
+}
+
+/* Age badges. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.125rem 0.5rem;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.badge-muted {
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+.badge-warn {
+  color: var(--warn);
+  background: var(--warn-bg);
+}
+.badge-bad {
+  color: var(--bad);
+  background: var(--bad-bg);
+}
+.badge-ok {
+  color: var(--ok);
+  background: var(--ok-bg);
 }
 
 @media (display-mode: standalone) {
-  body { user-select: none; }
-  input, textarea { user-select: text; }
+  body {
+    user-select: none;
+  }
+  input,
+  textarea {
+    user-select: text;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }

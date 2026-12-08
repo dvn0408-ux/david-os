@@ -1,16 +1,33 @@
-// The tier is visible on every number. Law 1.
-const labels: Record<string, string> = {
-  measured: "measured",
-  derived: "derived",
-  self_reported: "self-reported",
-  estimated: "estimated",
-  unmeasured: "unmeasured",
+// The tier mark. Law 2: the surface declares what is real, so the mark is on
+// every number, small and always present. Five glyphs, one per tier, so the
+// eye learns them without reading; the word follows unless glyphOnly.
+//
+//   measured       ● filled: a sensor or a bank saw it
+//   derived        ◐ half: computed from measured lines
+//   self_reported  ○ ring: David said so
+//   estimated      ◌ dotted ring: a guess with a method
+//   unmeasured     – dash: the ledger holds nothing
+
+export type TierName = "measured" | "derived" | "self_reported" | "estimated" | "unmeasured";
+
+const marks: Record<TierName, { glyph: string; word: string }> = {
+  measured: { glyph: "●", word: "measured" },
+  derived: { glyph: "◐", word: "derived" },
+  self_reported: { glyph: "○", word: "self-reported" },
+  estimated: { glyph: "◌", word: "estimated" },
+  unmeasured: { glyph: "–", word: "unmeasured" },
 };
 
-export function Tier({ tier }: { tier: keyof typeof labels }) {
+export function Tier({ tier, glyphOnly = false }: { tier: TierName | string; glyphOnly?: boolean }) {
+  const m = marks[tier as TierName] ?? { glyph: "?", word: String(tier) };
   return (
-    <span className="ml-2 rounded border border-line px-1.5 py-0.5 align-middle font-mono text-[11px] uppercase tracking-wide text-muted">
-      {labels[tier] ?? tier}
+    <span
+      className="tier inline-flex shrink-0 items-center gap-1 align-middle font-mono text-[11px] leading-none text-muted"
+      title={m.word}
+      aria-label={glyphOnly ? m.word : undefined}
+    >
+      <span aria-hidden className="text-[10px]">{m.glyph}</span>
+      {glyphOnly ? null : <span className="uppercase tracking-[0.06em]">{m.word}</span>}
     </span>
   );
 }
