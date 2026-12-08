@@ -219,7 +219,7 @@ The shortcuts are built and signed on the Mac, added there, and the Shortcuts li
 scripts/build-pack.sh
 ```
 
-   Shortcuts opens **DOS Log**, **DOS Flush** and **DOS Ping** one after another. Most of the time it adds them on its own; if a window with **Add Shortcut** appears, click it.
+   It adds only the shortcuts not yet in the library, one after another. Most of the time Shortcuts adds them on its own; if a window with **Add Shortcut** appears, click it. To rebuild one that is already there, delete its tile first (step 3), then `scripts/build-pack.sh "DOS Craving"` with its name.
 2. Then paste this and press Return. It makes the phone's key, builds **DOS Config** with the key inside, and adds it. The key is never shown, copied or typed anywhere.
 
 ```
@@ -228,10 +228,21 @@ scripts/new-device.sh make iphone-17-pro
 
    If the phone is ever lost or replaced, `scripts/new-device.sh revoke iphone-17-pro` stops that key.
 3. **Replacing a shortcut.** Shortcuts has no "replace": adding a shortcut that already exists makes a second copy, and then nothing works. Before a rebuild, right-click the old tile in Shortcuts on the Mac, **Delete**, **Delete**. Claude Code cannot delete them; that step is yours.
-4. On the iPhone, open **Shortcuts**. Within a minute the four **DOS** shortcuts are there. If they are not after five minutes: Files app > iCloud Drive > **David OS**, tap each file, **Add Shortcut**. DOS Config travels only through the library, so tell Claude Code if that one is missing.
+4. On the iPhone, open **Shortcuts**. Within a minute the **DOS** shortcuts are there (Config, Log, Flush, Ping, Craving, Docked, Undocked). If they are not after five minutes: Files app > iCloud Drive > **David OS**, tap each file, **Add Shortcut**. DOS Config travels only through the library, so tell Claude Code if that one is missing.
 5. Tap **DOS Config** once. The first run asks permission for the DavidOS folder, for running DOS Log and DOS Flush, and for the server: **Always Allow** on each, never Don't Allow. It says "Phone connected". Once per run it may also ask "Allow DOS Flush to delete 1 file": that is the queue being cleared after the server accepted the lines. Tap **Delete**, or **Always Allow** if offered.
 6. Open David OS from its icon, **Setup**. Step 4, "The phone is logging", is green with the time of the heartbeat.
-7. Later shortcuts (from Friday) carry their automations inside them. Each arrives switched off: turn it on and choose **Run Immediately**.
+7. **The two charger automations are made by hand, once.** A shortcut file cannot carry an automation (checked on 8 December against the system's own definitions: the second half of bet 4 fails). On the iPhone: **Shortcuts > Automation** (bottom) **> +** (top right) **> Charger**. Choose **Is Connected**, **Run Immediately**, and turn **Notify When Run** off. **Next**, pick **DOS Docked**. Then **+** again: **Charger > Is Disconnected > Run Immediately**, Notify When Run off, pick **DOS Undocked**.
+
+   You should see: plug the phone in, and within a minute Setup's event count goes up by one. If it asks "Allow DOS Docked to run?", choose **Always Allow**.
+
+**The craving test (the Action Button).** After 4.4 step 1:
+
+1. Lock the phone. Hold the Action Button. A menu "What do you need?" appears: tap one. Then "How strong, 1 to 5?": tap one.
+2. You should see a banner "Remember your potential." with the replacements for that need, and a 10-minute timer running in Clock. If the phone is online, a card follows with your record ("This is the first one." the first time). Tap Done.
+3. Ten minutes later an alert arrives: "10 minutes up. Did it pass?" Tap it. The Clean screen opens on that craving: tap **It passed** or **It didn't**.
+4. Open David OS, **Clean**. The craving is listed with its outcome. If the alert never comes, open Clean yourself: the craving is there with "Open", and Claude Code reads why the alert did not fire.
+
+The first run asks permission to run DOS Log and to start a timer: **Always Allow**.
 
 **The offline test (bet 1). Passed 8 December, 9:58pm.** Aeroplane Mode on. Tap **DOS Ping** twice; each shows "could not connect" or "offline", because the lines are queued, not lost. Aeroplane Mode off, tap DOS Ping once more: it shows "Reply:" and the three lines land in one batch with their true times. Setup's "Check again" shows the count.
 

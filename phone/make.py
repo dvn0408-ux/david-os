@@ -8,9 +8,9 @@ ignored, and DOS Config carries the device key, which this script receives on
 standard input from scripts/new-device.sh and never prints.
 
 Usage:
-  make.py all        --endpoint URL --device NAME   (key on stdin)   DOS Config, Log, Flush, Ping
+  make.py all        --endpoint URL --device NAME   (key on stdin)   DOS Config and the pack
   make.py config     --endpoint URL --device NAME   (key on stdin)   DOS Config only
-  make.py pack                                                        DOS Log, Flush, Ping (no key)
+  make.py pack                                                        DOS Log, Flush, Ping, Craving, Docked, Undocked (no key)
 
 The queue and the config live in the Shortcuts folder of iCloud Drive, under
 DavidOS/. That works on iOS 26, iOS 27 and macOS without the iOS 27 storage
@@ -139,6 +139,23 @@ class Builder:
     def end_if(self, g):
         self.add("is.workflow.actions.conditional", {"GroupingIdentifier": g, "WFControlFlowMode": 2})
 
+    # Choose from Menu: the opener carries the prompt and the item titles, one
+    # case action per item, then a closer, all under one GroupingIdentifier.
+    # Keys from WFChooseFromMenuAction in the macOS 26 dyld cache, 8 December.
+    def menu(self, prompt, items):
+        g = uid()
+        self.add("is.workflow.actions.choosefrommenu",
+                 {"GroupingIdentifier": g, "WFControlFlowMode": 0, "WFMenuPrompt": prompt,
+                  "WFMenuItems": list(items)})
+        return g
+
+    def menu_item(self, g, title):
+        self.add("is.workflow.actions.choosefrommenu",
+                 {"GroupingIdentifier": g, "WFControlFlowMode": 1, "WFMenuItemTitle": title})
+
+    def end_menu(self, g):
+        self.add("is.workflow.actions.choosefrommenu", {"GroupingIdentifier": g, "WFControlFlowMode": 2})
+
     def repeat_each(self, input_attachment):
         g = uid()
         self.add("is.workflow.actions.repeat.each",
@@ -154,6 +171,10 @@ class Builder:
 
     def set_var(self, name, input_attachment):
         return self.add("is.workflow.actions.setvariable", {"WFVariableName": name, "WFInput": attachment(input_attachment)})
+
+    def set_var_text(self, name, s):
+        """Sets a variable to a plain string, through a Text action."""
+        return self.set_var(name, out(self.text([s]), "Text"))
 
     def add_to_var(self, name, input_attachment):
         return self.add("is.workflow.actions.appendvariable", {"WFVariableName": name, "WFInput": attachment(input_attachment)})
@@ -249,6 +270,20 @@ class Builder:
         return self.add("is.workflow.actions.format.date",
                         {"WFDate": token([input_attachment]), "WFDateFormatStyle": "Custom",
                          "WFDateFormat": fmt}, name)
+
+    def start_timer(self, minutes):
+        # The Clock timer, so the countdown shows with no network. The one
+        # parameter of WFStartTimerAction is WFDuration, a quantity field
+        # (dyld cache, 8 December). VERIFY on the phone that it asks nothing.
+        return self.add("is.workflow.actions.timer.start",
+                        {"WFDuration": {"Value": {"Unit": "min", "Magnitude": minutes},
+                                        "WFSerializationType": "WFQuantityFieldValue"}})
+
+    def battery_level(self, name=None):
+        # "Get Battery Status" on iOS 26: Subject picks what comes out, and
+        # "Battery Level" is the percentage as a number. Default output name
+        # "Battery State" (dyld cache, 8 December).
+        return self.add("is.workflow.actions.getbatterylevel", {"Subject": "Battery Level"}, name)
 
     def dictionary_action(self, items, name=None):
         return self.add("is.workflow.actions.dictionary", {"WFItems": dictionary(items)}, name)
@@ -347,6 +382,60 @@ def dos_ping():
     return b.workflow(False, 59511, ORANGE)
 
 
+NEEDS = [
+    ("Calm", "calm", "A walk, music, a shower, two minutes of slow breathing."),
+    ("Escape", "escape", "A book, a podcast walk, a project you care about, time with Ellie."),
+    ("Stimulation", "stimulation", "The gym, a hard problem, a sales call, build something."),
+    ("Bored", "bored", "The next-thing list. Pick one and start it."),
+    ("Reward", "reward", "The reward ladder, not a substance."),
+]
+
+
+def dos_craving():
+    """The Action Button. Asks the need and the strength, starts the ten-minute
+    timer and shows the replacement banner, then logs the craving. The timer
+    and the banner come before DOS Log because a failed post stops DOS Flush,
+    and DOS Log and this shortcut with it: offline, the line is already queued
+    and the banner already seen. The server's reply, when it has one, is a
+    card with his record."""
+    b = Builder()
+    g = b.menu("What do you need?", [title for title, _, _ in NEEDS])
+    for title, need, line in NEEDS:
+        b.menu_item(g, title)
+        b.set_var_text("Need", need)
+        b.set_var_text("Menu", line)
+    b.end_menu(g)
+    g2 = b.menu("How strong, 1 to 5?", [str(n) for n in range(1, 6)])
+    for n in range(1, 6):
+        b.menu_item(g2, str(n))
+        b.set_var_text("Strength", str(n))
+    b.end_menu(g2)
+    ev = b.text(['{"kind":"craving.logged","payload":{"need":"', var("Need"), '","intensity":', var("Strength"), "}}"], "Event")
+    b.start_timer(10)
+    # A banner, not a card: it does not block, so the line is stamped at the
+    # press, and online the server's card is the only one to dismiss.
+    b.notify("Remember your potential.", [var("Menu"), " Ten minutes. The timer is running."])
+    reply = b.run("DOS Log", out(ev, "Text"), "Reply")
+    rd = b.to_dict(out(reply, "Shortcut Result"), "Reply dictionary")
+    show = b.dict_value(out(rd, "Dictionary"), "show", "Show")
+    g3 = b.if_has_value(out(show, "Dictionary Value"))  # null when the server has no card
+    body = b.dict_value(out(show, "Dictionary Value"), "body", "Body")
+    b.show_result(["Remember your potential.\n\n", out(body, "Dictionary Value")])
+    b.end_if(g3)
+    return b.workflow(False, 59511, ORANGE)
+
+
+def dos_charger(kind):
+    """Runs from the charger automation, so it shows nothing. Logs the battery
+    level with the event."""
+    b = Builder()
+    # No battery yet: the schema does not need it, and the way the number
+    # renders inside the text is unproven on the phone. The dock line must land.
+    ev = b.text(['{"kind":"', kind, '","payload":{}}'], "Event")
+    b.run("DOS Log", out(ev, "Text"), "Reply")
+    return b.workflow(False, 59511, GREEN)
+
+
 def write(name, wf):
     BUILD.mkdir(parents=True, exist_ok=True)
     path = BUILD / f"{name}.shortcut"
@@ -373,6 +462,9 @@ def main():
         written.append(write("DOS Log", dos_log()))
         written.append(write("DOS Flush", dos_flush()))
         written.append(write("DOS Ping", dos_ping()))
+        written.append(write("DOS Craving", dos_craving()))
+        written.append(write("DOS Docked", dos_charger("charger.connected")))
+        written.append(write("DOS Undocked", dos_charger("charger.disconnected")))
     for p in written:
         print(p.name)
 

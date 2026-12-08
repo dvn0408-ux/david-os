@@ -3,7 +3,7 @@
 // The first three proofs: installed, alerts on, a test alert delivered.
 // Bet 2 in the brief, section 4.
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { createClient, functionsUrl } from "@/lib/supabase/client";
 
 type StepState = "todo" | "busy" | "done" | "failed";
@@ -23,6 +23,14 @@ function withinHours(iso: string | null | undefined, hours: number): boolean {
   return !!iso && Date.now() - new Date(iso).getTime() < hours * 3600 * 1000;
 }
 
+// Browser facts read without an effect: null on the server, the truth once hydrated.
+const never = () => () => {};
+const isStandalone = () =>
+  window.matchMedia("(display-mode: standalone)").matches ||
+  (navigator as Navigator & { standalone?: boolean }).standalone === true;
+const canPush = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const permissionNow = (): NotificationPermission | "unknown" => ("Notification" in window ? Notification.permission : "unknown");
+
 function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
   const padding = "=".repeat((4 - (base64.length % 4)) % 4);
   const raw = atob((base64 + padding).replace(/-/g, "+").replace(/_/g, "/"));
@@ -34,20 +42,14 @@ function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
 export function SetupClient({ initial }: { initial: SetupStatus | null }) {
   const [status, setStatus] = useState<SetupStatus | null>(initial);
   const [checking, setChecking] = useState(false);
-  const [installed, setInstalled] = useState<boolean | null>(null);
-  const [supported, setSupported] = useState<boolean | null>(null);
-  const [permission, setPermission] = useState<NotificationPermission | "unknown">("unknown");
+  const installed = useSyncExternalStore(never, isStandalone, () => null);
+  const supported = useSyncExternalStore(never, canPush, () => null);
+  const permission = useSyncExternalStore(never, permissionNow, () => "unknown" as const);
   const [subscribed, setSubscribed] = useState<StepState>("todo");
   const [canary, setCanary] = useState<StepState>("todo");
   const [detail, setDetail] = useState<string | null>(null);
 
   useEffect(() => {
-    const standalone =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      (navigator as Navigator & { standalone?: boolean }).standalone === true;
-    setInstalled(standalone);
-    setSupported("serviceWorker" in navigator && "PushManager" in window && "Notification" in window);
-    if ("Notification" in window) setPermission(Notification.permission);
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js", { scope: "/" }).then(async (reg) => {
         const sub = await reg.pushManager.getSubscription();
@@ -68,7 +70,6 @@ export function SetupClient({ initial }: { initial: SetupStatus | null }) {
     setDetail(null);
     try {
       const result = await Notification.requestPermission();
-      setPermission(result);
       if (result !== "granted") {
         setSubscribed("failed");
         setDetail("Alerts were not allowed. Settings > Notifications > David OS > Allow Notifications, then try again.");

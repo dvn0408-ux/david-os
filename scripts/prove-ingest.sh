@@ -9,6 +9,9 @@
 # memory: it is never printed, logged or written to a file.
 #
 # Verdicts: PASS, FAIL, or DID_NOT_RUN (a step could not be attempted).
+# Local runs make 16 checks, remote runs 14: the two craving checks (the reply
+# channel) run only locally, because a craving in the real ledger would reach
+# David's phone through the alert rule.
 # Remote runs leave exactly five lines of kind test.ping, which every count excludes.
 
 set -euo pipefail
@@ -104,6 +107,16 @@ R="$(post "Bearer $KEY" "$SINGLE")";  check "one event without an envelope lands
 LINES="$(sql "select count(*) as n, bool_and(occurred_at <= received_at) as true_times from ledger.event e join ops.device d on d.id = e.device_id where d.name = '$NAME'" | tr -d ' \n')"
 check "five lines are in the ledger" "$LINES" '"n":5'
 check "late events keep true times"  "$LINES" '"true_times":true'
+
+# The reply channel, local only. A craving stamped now gets its card; one from
+# five minutes ago gets nothing. These run after the count, which they would change.
+if [[ "$MODE" == "local" ]]; then
+  FRESH="$(stamp)"
+  CRAVING_NOW="$(printf '{"kind":"craving.logged","occurred_at":"%s","idem":"%s-c1","payload":{"need":"calm","intensity":3}}' "$FRESH" "$NAME")"
+  CRAVING_OLD="$(printf '{"kind":"craving.logged","occurred_at":"%s","idem":"%s-c2","payload":{"need":"calm","intensity":3}}' "$(stamp -v-5M)" "$NAME")"
+  R="$(post "Bearer $KEY" "$CRAVING_NOW")"; check "a fresh craving gets its reply"        "$R" '200 ' '"title":"Remember your potential."'
+  R="$(post "Bearer $KEY" "$CRAVING_OLD")"; check "a five-minute-old craving gets no reply" "$R" '200 ' '"show":null'
+fi
 
 revoke
 R="$(post "Bearer $KEY" "$LATER")";   check "a revoked key is refused"      "$R" "401 "

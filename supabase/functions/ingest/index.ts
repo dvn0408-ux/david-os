@@ -5,6 +5,8 @@
 // Body:   {"events":[{"kind":"alarm.stopped","occurred_at":"2026-12-15T07:31:04+10:00","payload":{}}]}
 //         or one event object, or one event object per line (the phone's queue file)
 // Reply:  {"accepted":n,"duplicates":n,"rejected":[...],"ids":[...],"show":null}
+//         show: what the phone shows the moment the last event lands (ledger.reply),
+//         or null. Only a craving under a minute old has one.
 //
 // Logs never contain a body, a key or anything about David's life: only status codes.
 
@@ -28,6 +30,21 @@ function reply(status: number, body: unknown): Response {
 async function sha256Hex(text: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// The reply channel. A failure here never fails the ingest: the line is in.
+async function show(ids: unknown): Promise<unknown> {
+  if (!Array.isArray(ids) || ids.length === 0) return null;
+  const id = ids[ids.length - 1];
+  if (typeof id !== "string") return null;
+  try {
+    const [row] = await sql<{ show: unknown }[]>`select ledger.reply(${id}::uuid) as show`;
+    return row?.show ?? null;
+  } catch (err) {
+    const code = (err as { code?: string }).code ?? "unknown";
+    console.error(`reply failed: sqlstate ${code}`);
+    return null;
+  }
 }
 
 export async function handle(req: Request): Promise<Response> {
@@ -67,8 +84,7 @@ export async function handle(req: Request): Promise<Response> {
     const result = row.result as Record<string, unknown>;
     if (result.error === "unauthorized") return reply(401, { error: "unauthorized" });
     if (result.error) return reply(400, result);
-    // The reply channel ("show") is computed from slice 1 onwards.
-    return reply(200, { ...result, show: null });
+    return reply(200, { ...result, show: await show(result.ids) });
   } catch (err) {
     const code = (err as { code?: string }).code ?? "unknown";
     console.error(`ingest failed: sqlstate ${code}`);

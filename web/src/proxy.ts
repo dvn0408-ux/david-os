@@ -31,6 +31,8 @@ export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const isSignIn = path === "/signin";
 
+  // The app's own API answers in JSON, never with a redirect a fetch would follow.
+  if (!user && path.startsWith("/api/")) return NextResponse.json({ error: "not_signed_in" }, { status: 401 });
   if (!user && !isSignIn) {
     const url = request.nextUrl.clone();
     url.pathname = "/signin";

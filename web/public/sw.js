@@ -21,25 +21,43 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const data = event.notification.data || {};
-  const target = new URL(data.url || "/", self.location.origin).href;
-  // The tap is recorded as "opened" through the app's own origin, so the
-  // session cookie goes with it. A failure here never stops the app opening.
-  const record = data.id
-    ? fetch("/api/opened", {
+  event.waitUntil(openFromTap(data));
+});
+
+// The tap is recorded as "opened" through the app's own origin, so the
+// session cookie goes with it. When that fails the page records it instead,
+// from ?opened=<id>. A failure here never stops the app opening.
+async function openFromTap(data) {
+  const url = new URL(data.url || "/", self.location.origin);
+  if (data.id) {
+    let ok = false;
+    try {
+      const res = await fetch("/api/opened", {
         method: "POST",
         credentials: "include",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ id: data.id }),
-      }).catch(() => {})
-    : Promise.resolve();
-  const open = self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
-    for (const client of clients) {
-      if ("focus" in client) {
-        if ("navigate" in client) client.navigate(target);
-        return client.focus();
-      }
+        signal: AbortSignal.timeout(2000),
+      });
+      ok = res.ok && !res.redirected;
+    } catch {
+      ok = false;
     }
-    return self.clients.openWindow(target);
-  });
-  event.waitUntil(Promise.all([record, open]));
-});
+    if (!ok) url.searchParams.set("opened", data.id);
+  }
+  const target = url.href;
+  const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  for (const client of clients) {
+    if ("focus" in client) {
+      if ("navigate" in client) {
+        try {
+          await client.navigate(target);
+        } catch {
+          return self.clients.openWindow(target);
+        }
+      }
+      return client.focus();
+    }
+  }
+  return self.clients.openWindow(target);
+}

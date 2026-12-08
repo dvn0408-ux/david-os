@@ -432,3 +432,7 @@ verify_jwt = false
 
 [functions.push-send]
 verify_jwt = false
+
+# Called every minute by pg_cron through pg_net; idempotent, so it needs no caller check.
+[functions.rules]
+verify_jwt = false
