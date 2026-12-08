@@ -34,7 +34,7 @@ PUB="$(printf '%s' "$PUB_HEX" | b64url)"
 PRIV_HEX=""
 [[ ${#PUB} -eq 87 && ${#PRIV} -eq 43 ]] || { PRIV=""; fail "the generated keys have the wrong size; nothing was stored"; }
 
-supabase secrets set --project-ref "$REF" --env-file <(printf "VAPID_PRIVATE_KEY='%s'\nVAPID_PUBLIC_KEY='%s'\nVAPID_SUBJECT='%s'\n" "$PRIV" "$PUB" "https://david-os.vercel.app") >/dev/null
+supabase secrets set --project-ref "$REF" --env-file <(printf "VAPID_PRIVATE_KEY='%s'\nVAPID_PUBLIC_KEY='%s'\nVAPID_SUBJECT='%s'\n" "$PRIV" "$PUB" "https://david-os-five.vercel.app") >/dev/null
 PRIV=""
 
 supabase secrets list --project-ref "$REF" 2>/dev/null | grep -q "VAPID_PRIVATE_KEY" \

@@ -18,7 +18,7 @@ Deno.serve(async (req) => {
   const publicKey = Deno.env.get("VAPID_PUBLIC_KEY");
   const privateKey = Deno.env.get("VAPID_PRIVATE_KEY");
   if (!publicKey || !privateKey) return json(503, { error: "push_not_configured" });
-  webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT") ?? "https://david-os.vercel.app", publicKey, privateKey);
+  webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT") ?? "https://david-os-five.vercel.app", publicKey, privateKey);
 
   const body = await req.json().catch(() => ({})) as { canary?: boolean };
   if (!body.canary) return json(400, { error: "only_canary_for_now" });

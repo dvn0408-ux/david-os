@@ -11,7 +11,7 @@ Updated 8 December 2026, 7:05pm, by Claude Code in session one (in progress). Re
 | Events a day | 0 |
 | Nudges acted on | 0 |
 | Current slice | 1, "The ledger is alive", due Sunday 13 December. Built in the order below |
-| Next | The Vercel project and skeleton app at its permanent address, sign-in by emailed code, push canary. Needs David's go-ahead and his choice of address |
+| Next | David installs the app from `https://david-os-five.vercel.app`, signs in, turns on alerts, sends the test alert (bet 2). Then signups are closed |
 
 ## Build order (decided 8 December, so the 14 December gate passes)
 
@@ -37,6 +37,7 @@ Updated 8 December 2026, 7:05pm, by Claude Code in session one (in progress). Re
 - 8 Dec: append-only ledger (`ledger.event`, trigger blocks update, delete and truncate for every role), the event-kind registry with a JSON schema per kind, `ledger.ingest` (device key, validation, idempotency, 4am day key, future stamps, per-event rejection, raw bodies kept 90 days), the `ingest` edge function. 42 database checks and a 12-request HTTP proof pass locally, and each fails when its protection is removed.
 - 8 Dec: `scripts/set-secret.sh` (hidden input, declared names only, project guard), `scripts/new-device.sh` (key to the clipboard, hash in the database, revoke), `scripts/prove-ingest.sh` (local and remote).
 - 8 Dec: real database created by David (RUNBOOK 3.4), linked, both migrations pushed, `ingest` deployed, remote proof PASS 12 of 12. `.mcp.json` and `.env` written with the project ref. The CLI's `db push` printed a pg-delta certificate error from its diff step on the first run (the link had been made from a shell without the access token); re-linking from the signed-in session wrote the missing files, and `supabase migration list` confirms both migrations applied.
+- 8 Dec: web app skeleton (sign-in by emailed 6-digit code, installable manifest and service worker, Today and Setup screens) deployed to Vercel project `david-os` in Sydney at `https://david-os-five.vercel.app`. Push keys made and stored without being shown; `push-subscribe` and `push-send` deployed; `nudge.sent`, `ops.push_subscription` and `app.today_summary` on the real database. 52 database checks pass. Lesson: a Vercel project created before its code has no framework preset and serves only `public/`; `vercel.json` now pins `"framework": "nextjs"`.
 - 8 Dec: an independent review of the whole plan: 31 findings. The decisions taken from it are in DECISIONS; the questions for David are in OPEN_QUESTIONS 36 to 40.
 
 ## Files the documents mention that do not exist yet

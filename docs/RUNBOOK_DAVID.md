@@ -186,10 +186,10 @@ Do this when Claude Code says the phone pack is ready. Type `phone` and it takes
 
 ### 4.1 Install the app
 
-1. On the iPhone, open **Safari** and go to the address Claude Code gives you.
+1. On the iPhone, open **Safari** and go to `david-os-five.vercel.app`. (Not `david-os`: that one belongs to someone else.)
 2. Tap **Share**, then **Add to Home Screen**, then **Add**.
 3. Close Safari. Open the app from its new icon. Always use the icon.
-4. Sign in with your email. Type the 6-digit code it emails you.
+4. Sign in with your email. Type the 6-digit code it emails you. Only two codes an hour can be sent, so type it carefully.
 
 You should see: the app opens full screen, with no Safari bar.
 
