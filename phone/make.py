@@ -1,0 +1,364 @@
+#!/usr/bin/env python3
+"""Builds the David OS shortcut files.
+
+Each shortcut is written as an unsigned .shortcut (a binary plist in the old
+format) under phone/build/, then signed with the Mac's `shortcuts sign` so it
+imports on the Mac and the iPhone. Nothing here is served from git: build/ is
+ignored, and DOS Config carries the device key, which this script receives on
+standard input from scripts/new-device.sh and never prints.
+
+Usage:
+  make.py all        --endpoint URL --device NAME   (key on stdin)   DOS Config, Log, Flush, Ping
+  make.py config     --endpoint URL --device NAME   (key on stdin)   DOS Config only
+  make.py pack                                                        DOS Log, Flush, Ping (no key)
+
+The queue and the config live in the Shortcuts folder of iCloud Drive, under
+DavidOS/. That works on iOS 26, iOS 27 and macOS without the iOS 27 storage
+actions. VERIFY on the phone: the airplane test in RUNBOOK 4.7.
+"""
+
+import argparse
+import plistlib
+import sys
+import uuid
+from pathlib import Path
+
+BUILD = Path(__file__).resolve().parent / "build"
+FOLDER = "DavidOS"
+# Shortcuts names a saved text file .txt whatever path it is given.
+QUEUE = f"{FOLDER}/queue.txt"
+DEAD = f"{FOLDER}/dead.txt"
+CONFIG = f"{FOLDER}/config.txt"
+STAMP = "yyyy-MM-dd'T'HH:mm:ssZZZZZ"  # 2026-12-08T20:31:04+10:00
+PACK_VERSION = "1"
+
+
+# ---------- plist helpers ----------
+
+def uid() -> str:
+    return str(uuid.uuid4()).upper()
+
+
+def token(parts):
+    """A text parameter with inline variables.
+
+    parts: a list of plain strings and attachments (dicts from var()/out()/...).
+    """
+    s = ""
+    att = {}
+    for p in parts:
+        if isinstance(p, str):
+            s += p
+        else:
+            att[f"{{{len(s)}, 1}}"] = p
+            s += "￼"
+    return {"Value": {"string": s, "attachmentsByRange": att}, "WFSerializationType": "WFTextTokenString"}
+
+
+def attachment(a):
+    """A parameter that is exactly one variable."""
+    return {"Value": a, "WFSerializationType": "WFTextTokenAttachment"}
+
+
+def var(name, *aggr):
+    a = {"Type": "Variable", "VariableName": name}
+    if aggr:
+        a["Aggrandizements"] = list(aggr)
+    return a
+
+
+def out(action_uuid, name, *aggr):
+    a = {"Type": "ActionOutput", "OutputUUID": action_uuid, "OutputName": name}
+    if aggr:
+        a["Aggrandizements"] = list(aggr)
+    return a
+
+
+def shortcut_input(*aggr):
+    a = {"Type": "ExtensionInput"}
+    if aggr:
+        a["Aggrandizements"] = list(aggr)
+    return a
+
+
+def current_date(fmt=STAMP):
+    return {"Type": "CurrentDate", "Aggrandizements": [
+        {"Type": "WFDateFormatVariableAggrandizement", "WFDateFormat": "Custom", "WFDateFormatString": fmt}]}
+
+
+def key(name):
+    return {"Type": "WFDictionaryValueVariableAggrandizement", "DictionaryKey": name}
+
+
+def as_dict():
+    return {"Type": "WFCoercionVariableAggrandizement", "CoercionItemClass": "WFDictionaryContentItem"}
+
+
+def as_text():
+    return {"Type": "WFCoercionVariableAggrandizement", "CoercionItemClass": "WFStringContentItem"}
+
+
+def dictionary(items):
+    """A dictionary parameter from {key: text-or-token}."""
+    rows = []
+    for k, v in items.items():
+        rows.append({"WFItemType": 0, "WFKey": token([k]), "WFValue": v if isinstance(v, dict) else token([v])})
+    return {"Value": {"WFDictionaryFieldValueItems": rows}, "WFSerializationType": "WFDictionaryFieldValue"}
+
+
+class Builder:
+    def __init__(self):
+        self.actions = []
+
+    def add(self, ident, params=None, name=None):
+        p = dict(params or {})
+        p["UUID"] = uid()
+        if name:
+            p["CustomOutputName"] = name
+        self.actions.append({"WFWorkflowActionIdentifier": ident, "WFWorkflowActionParameters": p})
+        return p["UUID"]
+
+    # control flow
+    # The If action wraps its input one level deeper than every other action.
+    def _if(self, condition, input_attachment):
+        g = uid()
+        self.add("is.workflow.actions.conditional",
+                 {"GroupingIdentifier": g, "WFControlFlowMode": 0, "WFCondition": condition,
+                  "WFInput": {"Type": "Variable", "Variable": attachment(input_attachment)}})
+        return g
+
+    def if_has_value(self, input_attachment):
+        return self._if(100, input_attachment)
+
+    def if_no_value(self, input_attachment):
+        return self._if(101, input_attachment)
+
+    def otherwise(self, g):
+        self.add("is.workflow.actions.conditional", {"GroupingIdentifier": g, "WFControlFlowMode": 1})
+
+    def end_if(self, g):
+        self.add("is.workflow.actions.conditional", {"GroupingIdentifier": g, "WFControlFlowMode": 2})
+
+    def repeat_each(self, input_attachment):
+        g = uid()
+        self.add("is.workflow.actions.repeat.each",
+                 {"GroupingIdentifier": g, "WFControlFlowMode": 0, "WFInput": attachment(input_attachment)})
+        return g
+
+    def end_repeat(self, g):
+        self.add("is.workflow.actions.repeat.each", {"GroupingIdentifier": g, "WFControlFlowMode": 2})
+
+    # leaves
+    def text(self, parts, name=None):
+        return self.add("is.workflow.actions.gettext", {"WFTextActionText": token(parts)}, name)
+
+    def set_var(self, name, input_attachment):
+        return self.add("is.workflow.actions.setvariable", {"WFVariableName": name, "WFInput": attachment(input_attachment)})
+
+    def add_to_var(self, name, input_attachment):
+        return self.add("is.workflow.actions.appendvariable", {"WFVariableName": name, "WFInput": attachment(input_attachment)})
+
+    def get_file(self, path, name=None):
+        return self.add("is.workflow.actions.documentpicker.open",
+                        {"WFFileStorageService": "iCloud Drive", "WFGetFilePath": path,
+                         "WFShowFilePicker": False, "WFFileErrorIfNotFound": False}, name)
+
+    def save_file(self, path, input_attachment):
+        return self.add("is.workflow.actions.documentpicker.save",
+                        {"WFFileStorageService": "iCloud Drive", "WFFileDestinationPath": path,
+                         "WFSaveFileOverwrite": True, "WFAskWhereToSave": False,
+                         "WFInput": attachment(input_attachment)})
+
+    def append_file(self, path, input_attachment):
+        return self.add("is.workflow.actions.file.append",
+                        {"WFFileStorageService": "iCloud Drive", "WFFilePath": path,
+                         "WFAppendOnNewLine": True, "WFInput": attachment(input_attachment)})
+
+    def delete_file(self, input_attachment):
+        return self.add("is.workflow.actions.file.delete",
+                        {"WFInput": attachment(input_attachment), "WFDeleteImmediatelyDelete": True})
+
+    def to_dict(self, input_attachment, name=None):
+        return self.add("is.workflow.actions.detect.dictionary", {"WFInput": attachment(input_attachment)}, name)
+
+    def dict_value(self, input_attachment, k, name=None):
+        return self.add("is.workflow.actions.getvalueforkey",
+                        {"WFInput": attachment(input_attachment), "WFDictionaryKey": k,
+                         "WFGetDictionaryValueType": "Value"}, name)
+
+    def split_lines(self, input_attachment, name=None):
+        return self.add("is.workflow.actions.text.split",
+                        {"text": attachment(input_attachment), "WFTextSeparator": "New Lines"}, name)
+
+    def combine(self, input_attachment, sep, name=None):
+        return self.add("is.workflow.actions.text.combine",
+                        {"text": attachment(input_attachment), "WFTextSeparator": "Custom",
+                         "WFTextCustomSeparator": sep}, name)
+
+    def count(self, input_attachment, name=None):
+        return self.add("is.workflow.actions.count", {"Input": attachment(input_attachment), "WFCountType": "Items"}, name)
+
+    def post_json(self, url_parts, bearer_parts, body_attachment, name=None):
+        return self.add("is.workflow.actions.downloadurl",
+                        {"WFURL": token(url_parts), "WFHTTPMethod": "POST", "Advanced": True, "ShowHeaders": True,
+                         "WFHTTPBodyType": "File", "WFRequestVariable": attachment(body_attachment),
+                         "WFHTTPHeaders": dictionary({
+                             "Authorization": token(["Bearer "] + list(bearer_parts)),
+                             "Content-Type": "application/json"})}, name)
+
+    def run(self, shortcut_name, input_attachment=None, name=None):
+        p = {"WFWorkflowName": shortcut_name,
+             "WFWorkflow": {"workflowName": shortcut_name, "isSelfReference": False}}
+        if input_attachment is not None:
+            p["WFInput"] = attachment(input_attachment)
+        return self.add("is.workflow.actions.runworkflow", p, name)
+
+    def show_result(self, parts):
+        return self.add("is.workflow.actions.showresult", {"Text": token(parts)})
+
+    def notify(self, title, body_parts):
+        return self.add("is.workflow.actions.notification",
+                        {"WFNotificationActionTitle": title, "WFNotificationActionBody": token(body_parts),
+                         "WFNotificationActionSound": False})
+
+    def stop(self, output_attachment=None):
+        p = {"WFNoOutputSurfaceBehavior": "Do Nothing"}
+        if output_attachment is not None:
+            p["WFOutput"] = attachment(output_attachment)
+        return self.add("is.workflow.actions.output", p)
+
+    def dictionary_action(self, items, name=None):
+        return self.add("is.workflow.actions.dictionary", {"WFItems": dictionary(items)}, name)
+
+    def workflow(self, accepts_input, glyph, colour):
+        return {
+            "WFWorkflowClientVersion": "2605.0.5",
+            "WFWorkflowMinimumClientVersion": 900,
+            "WFWorkflowMinimumClientVersionString": "900",
+            "WFWorkflowIcon": {"WFWorkflowIconStartColor": colour, "WFWorkflowIconGlyphNumber": glyph},
+            "WFWorkflowImportQuestions": [],
+            "WFWorkflowTypes": [],
+            "WFWorkflowInputContentItemClasses": (["WFDictionaryContentItem", "WFStringContentItem"] if accepts_input else []),
+            "WFWorkflowOutputContentItemClasses": [],
+            "WFWorkflowHasShortcutInputVariables": accepts_input,
+            "WFWorkflowHasOutputFallback": False,
+            "WFQuickActionSurfaces": [],
+            "WFWorkflowActions": self.actions,
+        }
+
+
+BLUE = 4282601983
+GREEN = 4292093695
+GREY = 4288927399
+ORANGE = 4251333119
+
+
+# ---------- the shortcuts ----------
+
+def dos_config(endpoint: str, device: str, device_key: str):
+    """Writes DavidOS/config.json, then checks in with one heartbeat."""
+    b = Builder()
+    cfg = b.text(['{"endpoint":"', endpoint, '","key":"', device_key, '","device":"', device, '","pack":"', PACK_VERSION, '"}'], "Config")
+    b.save_file(CONFIG, out(cfg, "Text"))
+    hb = b.text(['{"kind":"heartbeat","payload":{"pack":"', PACK_VERSION, '"}}'], "Check-in")
+    b.run("DOS Log", out(hb, "Text"), "Reply")
+    b.show_result(["Phone connected. Open David OS, Setup."])
+    return b.workflow(False, 59511, BLUE)
+
+
+def dos_log():
+    """Input: text or dictionary {kind, payload}. Queues one event, then flushes."""
+    b = Builder()
+    ev = b.to_dict(shortcut_input(), "Event")
+    kind = b.dict_value(out(ev, "Dictionary"), "kind", "Kind")
+    payload = b.dict_value(out(ev, "Dictionary"), "payload", "Payload")
+    g = b.if_no_value(out(payload, "Dictionary Value"))
+    b.set_var("PayloadJSON", {"Type": "ActionOutput", "OutputUUID": b.text(["{}"], "Empty"), "OutputName": "Text"})
+    b.otherwise(g)
+    b.set_var("PayloadJSON", out(payload, "Dictionary Value"))
+    b.end_if(g)
+    line = b.text(['{"kind":"', out(kind, "Dictionary Value"), '","occurred_at":"', current_date(),
+                   '","payload":', var("PayloadJSON"), '}'], "Line")
+    b.append_file(QUEUE, out(line, "Text"))
+    reply = b.run("DOS Flush", None, "Reply")
+    b.stop(out(reply, "Shortcut Result"))
+    return b.workflow(True, 59771, GREEN)
+
+
+def dos_flush():
+    """Posts the queue as one batch. Clears it only after the server counts it."""
+    b = Builder()
+    q = b.get_file(QUEUE, "Queue")
+    g = b.if_no_value(out(q, "File"))
+    b.stop()
+    b.end_if(g)
+    cfg_file = b.get_file(CONFIG, "Config file")
+    cfg = b.to_dict(out(cfg_file, "File"), "Config")
+    lines = b.split_lines(out(q, "File"), "Lines")
+    r = b.repeat_each(out(lines, "Text"))
+    g2 = b.if_has_value(var("Repeat Item"))
+    b.add_to_var("Events", var("Repeat Item"))
+    b.end_if(g2)
+    b.end_repeat(r)
+    joined = b.combine(var("Events"), ",", "Joined")
+    body = b.text(['{"events":[', out(joined, "Text"), ']}'], "Body")
+    reply = b.post_json([out(cfg, "Dictionary", key("endpoint"))], [out(cfg, "Dictionary", key("key"))], out(body, "Text"), "Reply")
+    rd = b.to_dict(out(reply, "Contents of URL"), "Reply dictionary")
+    accepted = b.dict_value(out(rd, "Dictionary"), "accepted", "Accepted")
+    g3 = b.if_has_value(out(accepted, "Dictionary Value"))
+    b.delete_file(out(q, "File"))
+    b.stop(out(rd, "Dictionary"))
+    b.otherwise(g3)
+    err = b.dict_value(out(rd, "Dictionary"), "error", "Error")
+    g4 = b.if_has_value(out(err, "Dictionary Value"))
+    # The server refused the whole body: park it so the queue cannot jam.
+    b.append_file(DEAD, out(q, "File"))
+    b.delete_file(out(q, "File"))
+    b.end_if(g4)
+    b.stop(out(rd, "Dictionary"))
+    b.end_if(g3)
+    return b.workflow(False, 59771, GREY)
+
+
+def dos_ping():
+    """A test line, by hand. Excluded from every count on the server."""
+    b = Builder()
+    ev = b.text(['{"kind":"test.ping","payload":{"note":"DOS Ping"}}'], "Event")
+    reply = b.run("DOS Log", out(ev, "Text"), "Reply")
+    b.show_result(["Sent. Accepted: ", out(reply, "Shortcut Result", key("accepted")),
+                   ", duplicates: ", out(reply, "Shortcut Result", key("duplicates"))])
+    return b.workflow(False, 59511, ORANGE)
+
+
+def write(name, wf):
+    BUILD.mkdir(parents=True, exist_ok=True)
+    path = BUILD / f"{name}.shortcut"
+    with open(path, "wb") as f:
+        plistlib.dump(wf, f, fmt=plistlib.FMT_BINARY)
+    return path
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("what", choices=["all", "config", "pack"])
+    ap.add_argument("--endpoint")
+    ap.add_argument("--device")
+    a = ap.parse_args()
+    written = []
+    if a.what in ("all", "config"):
+        if not a.endpoint or not a.device:
+            sys.exit("config needs --endpoint and --device, and the key on stdin")
+        device_key = sys.stdin.readline().strip()
+        if len(device_key) < 32:
+            sys.exit("no device key on stdin")
+        written.append(write("DOS Config", dos_config(a.endpoint, a.device, device_key)))
+    if a.what in ("all", "pack"):
+        written.append(write("DOS Log", dos_log()))
+        written.append(write("DOS Flush", dos_flush()))
+        written.append(write("DOS Ping", dos_ping()))
+    for p in written:
+        print(p.name)
+
+
+if __name__ == "__main__":
+    main()

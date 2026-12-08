@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
-# Makes a write-only key for one device, stores only its hash, and puts the key
-# on the clipboard. The key is never printed, logged or written to a file.
+# Makes a write-only key for one device, stores only its hash, and builds the
+# DOS Config shortcut with the key inside. The key is never printed, logged or
+# put on the clipboard: it goes from this script straight into the signed
+# shortcut file under phone/build/signed/, which git ignores.
 #
 # Run it in your own Terminal tab, never through Claude:
 #
-#   scripts/new-device.sh make iphone-17-pro remote   makes a key; paste it into DOS Config
+#   scripts/new-device.sh make iphone-17-pro remote   makes a key and opens DOS Config to add
 #   scripts/new-device.sh revoke iphone-17-pro remote stops that key for good
 #   scripts/new-device.sh list remote                 shows devices and their state
 #
-# With the same Apple Account on the Mac and the iPhone, Universal Clipboard
-# carries the key across: copy here, paste there. The clipboard is cleared
-# after 10 minutes. Names are lower-case letters, digits and dashes.
+# With the same Apple Account on the Mac and the iPhone, the Shortcuts library
+# syncs, so DOS Config added on the Mac appears on the phone within a minute.
+# Names are lower-case letters, digits and dashes.
 
 set -euo pipefail
 
@@ -39,7 +41,12 @@ case "$ACTION" in
     ;;
   make)
     [[ "$NAME" =~ ^[a-z0-9][a-z0-9-]{1,40}$ ]] || fail "Give a name like iphone-17-pro."
-    command -v pbcopy >/dev/null || fail "pbcopy is missing; this script is for the Mac."
+    command -v shortcuts >/dev/null || fail "The shortcuts tool is missing; this script is for the Mac."
+    case "$MODE" in
+      local)  ENDPOINT="http://127.0.0.1:55321/functions/v1/ingest" ;;
+      remote) REF="$(grep '^DAVID_OS_PROJECT_REF=' .env | cut -d= -f2)"; [[ -n "$REF" ]] || fail ".env has no DAVID_OS_PROJECT_REF."
+              ENDPOINT="https://$REF.supabase.co/functions/v1/ingest" ;;
+    esac
     [[ "$(sql "select count(*) as n from ops.device where name = '$NAME' and revoked_at is null" | grep -c '"n": 0')" == 1 ]] \
       || fail "'$NAME' already has an active key. Revoke it first if the phone was lost or replaced."
 
@@ -48,14 +55,17 @@ case "$ACTION" in
     SOURCE="iphone"; [[ "$NAME" == mac* ]] && SOURCE="mac"
 
     STORED="$(sql "insert into ops.device (name, source, key_hash) values ('$NAME', '$SOURCE', '$HASH') returning name")" || true
-    [[ "$STORED" == *"\"name\": \"$NAME\""* ]] || fail "The device could not be stored. Nothing was copied. The database said: $(tail -n 1 <<<"$STORED")"
-    printf '%s' "$KEY" | pbcopy
+    [[ "$STORED" == *"\"name\": \"$NAME\""* ]] || fail "The device could not be stored. The database said: $(tail -n 1 <<<"$STORED")"
+    mkdir -p phone/build/signed
+    printf '%s\n' "$KEY" | python3 phone/make.py config --endpoint "$ENDPOINT" --device "$NAME" >/dev/null
     KEY=""
-    # Clear the clipboard after 10 minutes, if it still holds the key.
-    ( sleep 600; [[ "$(pbpaste | openssl dgst -sha256 -r | cut -d' ' -f1)" == "$HASH" ]] && printf '' | pbcopy ) >/dev/null 2>&1 &
-    disown
-    echo "The key for '$NAME' is on the clipboard for 10 minutes. It is not shown anywhere."
-    echo "On the iPhone: open DOS Config, tap the key field, and paste."
+    shortcuts sign --mode anyone --input "phone/build/DOS Config.shortcut" --output "phone/build/signed/DOS Config.shortcut"
+    rm -f "phone/build/DOS Config.shortcut"
+    echo "The key for '$NAME' is inside phone/build/signed/DOS Config.shortcut and nowhere else."
+    if [[ "${4:-}" != "--quiet" ]]; then
+      open "phone/build/signed/DOS Config.shortcut"
+      echo "Click Add Shortcut in the Shortcuts window. Then on the phone: open Shortcuts and tap DOS Config once."
+    fi
     ;;
   revoke)
     [[ -n "$NAME" ]] || fail "Give the device name to revoke."

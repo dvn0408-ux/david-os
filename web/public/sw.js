@@ -20,16 +20,26 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = new URL((event.notification.data && event.notification.data.url) || "/", self.location.origin).href;
-  event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
-      for (const client of clients) {
-        if ("focus" in client) {
-          if ("navigate" in client) client.navigate(target);
-          return client.focus();
-        }
+  const data = event.notification.data || {};
+  const target = new URL(data.url || "/", self.location.origin).href;
+  // The tap is recorded as "opened" through the app's own origin, so the
+  // session cookie goes with it. A failure here never stops the app opening.
+  const record = data.id
+    ? fetch("/api/opened", {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id: data.id }),
+      }).catch(() => {})
+    : Promise.resolve();
+  const open = self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+    for (const client of clients) {
+      if ("focus" in client) {
+        if ("navigate" in client) client.navigate(target);
+        return client.focus();
       }
-      return self.clients.openWindow(target);
-    }),
-  );
+    }
+    return self.clients.openWindow(target);
+  });
+  event.waitUntil(Promise.all([record, open]));
 });

@@ -8,6 +8,21 @@ import { createClient, functionsUrl } from "@/lib/supabase/client";
 
 type StepState = "todo" | "busy" | "done" | "failed";
 
+export type SetupStatus = {
+  phone: { name: string; made_at: string; last_seen_at: string | null; last_heartbeat_at: string | null; events: number; pings: number } | null;
+  devices: { name: string; source: string; made_at: string; last_seen_at: string | null; events: number; pings: number }[];
+  push: { subscriptions: number; last_sent_at: string | null; last_delivered: boolean | null; last_opened_at: string | null };
+};
+
+function brisbane(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  return new Date(iso).toLocaleString("en-AU", { timeZone: "Australia/Brisbane", weekday: "short", hour: "numeric", minute: "2-digit" });
+}
+
+function withinHours(iso: string | null | undefined, hours: number): boolean {
+  return !!iso && Date.now() - new Date(iso).getTime() < hours * 3600 * 1000;
+}
+
 function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
   const padding = "=".repeat((4 - (base64.length % 4)) % 4);
   const raw = atob((base64 + padding).replace(/-/g, "+").replace(/_/g, "/"));
@@ -16,7 +31,9 @@ function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
   return out;
 }
 
-export function SetupClient() {
+export function SetupClient({ initial }: { initial: SetupStatus | null }) {
+  const [status, setStatus] = useState<SetupStatus | null>(initial);
+  const [checking, setChecking] = useState(false);
   const [installed, setInstalled] = useState<boolean | null>(null);
   const [supported, setSupported] = useState<boolean | null>(null);
   const [permission, setPermission] = useState<NotificationPermission | "unknown">("unknown");
@@ -79,6 +96,16 @@ export function SetupClient() {
     }
   }
 
+  async function checkAgain() {
+    setChecking(true);
+    try {
+      const { data } = await createClient().schema("app").rpc("setup_status");
+      if (data) setStatus(data as SetupStatus);
+    } finally {
+      setChecking(false);
+    }
+  }
+
   async function sendCanary() {
     setCanary("busy");
     setDetail(null);
@@ -131,14 +158,35 @@ export function SetupClient() {
       <Step
         n={3}
         title="A test alert arrived"
-        state={canary}
-        note={canary === "done" ? "Sent. Tap it when it lands." : "Sends one alert to this phone through the real path."}
+        state={canary === "todo" && status?.push.last_opened_at ? "done" : canary}
+        note={
+          status?.push.last_opened_at
+            ? `Tapped ${brisbane(status.push.last_opened_at)}. The tap was recorded.`
+            : canary === "done"
+              ? "Sent. Tap it when it lands."
+              : "Sends one alert to this phone through the real path."
+        }
         action={
           subscribed === "done" ? (
             <button onClick={sendCanary} disabled={canary === "busy"} className="rounded-lg border border-accent px-4 py-2.5 text-sm font-medium text-accent disabled:opacity-50">
               {canary === "busy" ? "Sending…" : canary === "done" ? "Send another" : "Send a test alert"}
             </button>
           ) : null
+        }
+      />
+      <Step
+        n={4}
+        title="The phone is logging"
+        state={checking ? "busy" : withinHours(status?.phone?.last_heartbeat_at, 24) ? "done" : "todo"}
+        note={
+          status?.phone
+            ? `${status.phone.name} · last heartbeat ${brisbane(status.phone.last_heartbeat_at) ?? "never"} · ${status.phone.events} event${status.phone.events === 1 ? "" : "s"} in the ledger`
+            : "No phone key yet. Run new-device.sh on the Mac, then tap DOS Config on the phone."
+        }
+        action={
+          <button onClick={checkAgain} disabled={checking} className="rounded-lg border border-line px-4 py-2.5 text-sm font-medium text-ink disabled:opacity-50">
+            {checking ? "Checking…" : "Check again"}
+          </button>
         }
       />
       {detail && <li className="list-none text-sm text-muted">{detail}</li>}
