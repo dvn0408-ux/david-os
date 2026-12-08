@@ -233,9 +233,13 @@ scripts/new-device.sh make iphone-17-pro
 4. On the iPhone, open **Shortcuts**. Within a minute the **DOS** shortcuts are there (Config, Log, Flush, Ping, Craving, Docked, Undocked). If they are not after five minutes: Files app > iCloud Drive > **David OS**, tap each file, **Add Shortcut**. DOS Config travels only through the library, so tell Claude Code if that one is missing.
 5. Tap **DOS Config** once. The first run asks permission for the DavidOS folder, for running DOS Log and DOS Flush, and for the server: **Always Allow** on each, never Don't Allow. It says "Phone connected". Once per run it may also ask "Allow DOS Flush to delete 1 file": that is the queue being cleared after the server accepted the lines. Tap **Delete**, or **Always Allow** if offered.
 6. Open David OS from its icon, **Setup**. Step 4, "The phone is logging", is green with the time of the heartbeat.
-7. **The two charger automations are made by hand, once.** A shortcut file cannot carry an automation (checked on 8 December against the system's own definitions: the second half of bet 4 fails). On the iPhone: **Shortcuts > Automation** (bottom) **> +** (top right) **> Charger**. Choose **Is Connected**, **Run Immediately**, and turn **Notify When Run** off. **Next**, pick **DOS Docked**. Then **+** again: **Charger > Is Disconnected > Run Immediately**, Notify When Run off, pick **DOS Undocked**.
+7. **The two charger automations are made by hand, once.** A shortcut file cannot carry an automation (checked on 8 December against the system's own definitions: the second half of bet 4 fails). Done 9 December; these are the iOS 27 taps.
+   1. On the iPhone: **Shortcuts > Automation** (bottom tab) **> +** (bottom centre). A box "Describe a shortcut" appears. Type `When my iPhone is connected to the charger, run the shortcut DOS Docked immediately` and tap return.
+   2. A red card "Runs the DOS Docked shortcut when the device connects to a charger" appears. Tap **Edit** (top right). The first row reads **When power Connects**, the second **Run DOS Docked**.
+   3. Tap the blue **⌄** after **Connects**. Three switches: **Automation** on, **Notify** off, **Confirm Before Run** off. Tap **<** to save.
+   4. **+** again. Type `When my iPhone is disconnected from the charger, run the shortcut DOS Undocked immediately`, return, **Edit**: **When power Disconnects**, **Run DOS Undocked**, Automation on, Notify off, **<**.
 
-   You should see: plug the phone in, and within a minute Setup's event count goes up by one. If it asks "Allow DOS Docked to run?", choose **Always Allow**.
+   You should see: plug the phone in, and within ten seconds Setup's event count goes up by one; unplug it, one more. If it asks "Allow DOS Docked to run?", choose **Always Allow**. Proven 9 December, 8:02am: five charger lines, each received within eight seconds.
 
 **The craving test (the Action Button).** After 4.4 step 1:
 
@@ -250,7 +254,7 @@ The first run asks permission to run DOS Log and to start a timer: **Always Allo
 
 ### 4.4 Buttons
 
-1. **Settings > Action Button**. Swipe to **Shortcut**, tap **Choose a Shortcut**, pick **DOS Craving**.
+1. **Settings**, pull the list down and type **Action** in the search box, tap **Action Button**. Swipe the picture left until the name reads **Shortcut**, tap **Choose a Shortcut…**, type **DOS**, pick **DOS Craving**. The text under the picture reads **DOS Craving**. Done 9 December.
 2. **Settings > Accessibility > Touch > Back Tap > Double Tap**. Scroll to the shortcuts and pick **DOS Note**.
 
 You should see: holding the Action Button opens the craving menu. Tapping the back of the phone twice starts listening.
