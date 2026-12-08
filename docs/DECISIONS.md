@@ -53,3 +53,5 @@ One line each, newest first. A decision that replaces an older one says which. N
 - 8 Dec: weed and vapes cost about $150 a week, combined. "Money not spent" counts from that, tier estimated, from 15 December (question 15).
 - 8 Dec: neutral alert titles, previews only when unlocked, nothing from the app on screen while screen-sharing on the Mac (question 36).
 - 8 Dec: his why line is "Remember your potential." Shown on the craving screen from Friday 11 December, seeded with the craving slice (question 16 closed).
+- 8 Dec: no NFC stickers. Water is logged by triple Back Tap (DOS Water), with "Hey Siri, log a bottle" as the second path. Double Back Tap stays DOS Note. An NFC card he already owns may be tried later; nothing is bought.
+- 8 Dec: tonight's remaining jobs that need the phone (two-factor on the four accounts, PocketSmith, runbook 1.4 and 1.5) wait until the iOS 27 update has restarted the phone.

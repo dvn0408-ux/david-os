@@ -236,11 +236,14 @@ You should see: holding the Action Button opens the craving menu. Tapping the ba
 
 ### 4.6 The water bottle
 
-1. Buy a pack of NFC stickers (about $10 to $15). If your bottle is metal, buy the kind sold as **on-metal** or **anti-metal**: ordinary ones do not read on metal.
-2. Stick one near the top of the bottle.
-3. In Shortcuts, open the water automation and scan the sticker when asked.
+Decided 8 December: no NFC stickers. A bottle is logged by tapping the back of the phone three times.
 
-You should see: holding the top of the phone to the sticker logs a bottle.
+1. **Settings > Accessibility > Touch > Back Tap > Triple Tap**. Scroll to the shortcuts and pick **DOS Water**. (Double Tap is DOS Note, from 4.4.)
+2. Second path, hands free: "Hey Siri, log a bottle" runs the same shortcut.
+
+You should see: three taps on the back of the phone, a short buzz, and a bottle on Today.
+
+If you have an NFC card lying around (a transit card, an old hotel or building key card), Claude Code can try it as a third path later. Nothing to buy.
 
 ### 4.7 The five-minute test
 
@@ -253,8 +256,8 @@ Claude Code watches the Setup screen while you do each of these once:
 | Close Instagram | Minutes update |
 | Hold the Action Button, pick a need and a strength | A craving on Today. Ten minutes later, an alert asking if it passed |
 | Double-tap the back and say a sentence | The sentence in the Inbox |
-| Tap the bottle | A bottle logged |
-| Turn on Airplane Mode, tap the bottle twice, turn it off | Both bottles appear once each, with the right times |
+| Triple-tap the back of the phone | A bottle logged |
+| Turn on Airplane Mode, triple-tap twice, turn it off | Both bottles appear once each, with the right times |
 | Next time you are out, pay for something with the phone | The purchase in Money within seconds |
 
 ---
@@ -456,7 +459,7 @@ Do not delete `trading-platform` on Supabase or `trading-platform-app` on Vercel
 | Morning | Walk before any app | The walk and steps are sensed |
 | Any time | A craving: hold the Action Button | The timer, the menu and the follow-up run themselves |
 | Any time | Something worth keeping: double-tap the back and talk | It is filed for you overnight |
-| Any time | Finished a bottle: tap it | |
+| Any time | Finished a bottle: triple-tap the back of the phone | |
 | Paying | Tap the phone, NAB card | The purchase appears with its category and your pace |
 | 9pm | One tap for clean, 30 seconds of talking, the replay's two or three questions | Steps, apps, spending and the timeline are already there |
 | 10:15pm | Dock the phone | |
@@ -484,6 +487,5 @@ Do not delete `trading-platform` on Supabase or `trading-platform-app` on Vercel
 | Supabase, the new project | About US$10 a month |
 | PocketSmith | About A$15 a month. Confirm at sign-up |
 | App hosting on Vercel | Expected to be free. Claude Code confirms |
-| NFC stickers | $10 to $15, once |
 | Timer plug, if you choose it | About $20, once |
 | Closing Westpac before 11 January | Saves about $450 |
