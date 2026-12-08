@@ -45,7 +45,7 @@ export default async function Clean({ searchParams }: { searchParams: Promise<Pa
       <h1 className="text-2xl font-semibold">Clean</h1>
       <p className="mt-1 text-muted">{s ? s.day_key : "Day unknown"} · Brisbane</p>
 
-      <p className="mt-6 text-3xl font-semibold leading-tight">{s?.why_line ?? "Remember your potential."}</p>
+      <p className="mt-6 text-3xl font-semibold leading-tight">{s?.why_line ?? "Remember your potential. God's watching."}</p>
 
       <p className="mt-3 text-lg">
         {!s && <span className="text-muted">Day count unknown<Tier tier="unmeasured" /></span>}

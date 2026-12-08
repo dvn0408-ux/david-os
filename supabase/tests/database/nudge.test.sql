@@ -112,7 +112,7 @@ update nudge.rule set enabled = true where key = 'N6';
 -- ---------------------------------------------------------------------------
 -- The craving reply.
 select pg_temp.phone('craving.logged', '2026-12-18T20:00:00+10:00', '{"need":"calm","intensity":3}') as fresh \gset
-select is(ledger.reply(:'fresh', '2026-12-18T20:00:20+10:00') ->> 'title', 'Remember your potential.', 'the reply leads with his why line');
+select is(ledger.reply(:'fresh', '2026-12-18T20:00:20+10:00') ->> 'title', 'Remember your potential. God''s watching.', 'the reply leads with his why line');
 select alike(ledger.reply(:'fresh', '2026-12-18T20:00:20+10:00') ->> 'body', 'Calm: a walk%', 'the reply lists the replacements for the need');
 select alike(ledger.reply(:'fresh', '2026-12-18T20:00:20+10:00') ->> 'body', '%2 of 2 passed.%', 'the reply carries his record');
 select pg_temp.phone('craving.resolved', '2026-12-16T20:30:00+10:00', jsonb_build_object('craving_id', :'id', 'passed', false));

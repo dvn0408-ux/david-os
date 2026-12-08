@@ -70,3 +70,4 @@ One line each, newest first. A decision that replaces an older one says which. N
 - 8 Dec: a shortcut file cannot carry an automation (no trigger key exists in the file format; the second half of bet 4 fails by evidence). The charger automations are made by hand on the phone once, RUNBOOK 4.3 step 7.
 - 8 Dec: DOS Docked and DOS Undocked carry no battery level until the way the number renders inside the text is proven on the phone. The schema does not need it, and the dock line must land.
 - 8 Dec: DOS Craving shows the replacement banner and starts the timer before it logs, because a failed post stops the chain; offline, the line is queued and the banner already seen. The server's card with his record follows when online.
+- 9 Dec: his why line in full is "Remember your potential. God's watching." On the craving card, the Clean screen and the pack's banner (migration why_line; pack rebuild pending).

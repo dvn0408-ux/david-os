@@ -114,7 +114,7 @@ if [[ "$MODE" == "local" ]]; then
   FRESH="$(stamp)"
   CRAVING_NOW="$(printf '{"kind":"craving.logged","occurred_at":"%s","idem":"%s-c1","payload":{"need":"calm","intensity":3}}' "$FRESH" "$NAME")"
   CRAVING_OLD="$(printf '{"kind":"craving.logged","occurred_at":"%s","idem":"%s-c2","payload":{"need":"calm","intensity":3}}' "$(stamp -v-5M)" "$NAME")"
-  R="$(post "Bearer $KEY" "$CRAVING_NOW")"; check "a fresh craving gets its reply"        "$R" '200 ' '"title":"Remember your potential."'
+  R="$(post "Bearer $KEY" "$CRAVING_NOW")"; check "a fresh craving gets its reply"        "$R" '200 ' '"title":"Remember your potential. God's watching."'
   R="$(post "Bearer $KEY" "$CRAVING_OLD")"; check "a five-minute-old craving gets no reply" "$R" '200 ' '"show":null'
 fi
 

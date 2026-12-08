@@ -414,13 +414,13 @@ def dos_craving():
     b.start_timer(10)
     # A banner, not a card: it does not block, so the line is stamped at the
     # press, and online the server's card is the only one to dismiss.
-    b.notify("Remember your potential.", [var("Menu"), " Ten minutes. The timer is running."])
+    b.notify("Remember your potential. God's watching.", [var("Menu"), " Ten minutes. The timer is running."])
     reply = b.run("DOS Log", out(ev, "Text"), "Reply")
     rd = b.to_dict(out(reply, "Shortcut Result"), "Reply dictionary")
     show = b.dict_value(out(rd, "Dictionary"), "show", "Show")
     g3 = b.if_has_value(out(show, "Dictionary Value"))  # null when the server has no card
     body = b.dict_value(out(show, "Dictionary Value"), "body", "Body")
-    b.show_result(["Remember your potential.\n\n", out(body, "Dictionary Value")])
+    b.show_result(["Remember your potential. God's watching.\n\n", out(body, "Dictionary Value")])
     b.end_if(g3)
     return b.workflow(False, 59511, ORANGE)
 
