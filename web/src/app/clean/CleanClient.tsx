@@ -4,14 +4,17 @@
 // written through /api/record with an idem key, so a double tap counts once.
 // Forms: the craving (?log=1), the slip protocol (?slip=1, with ?date= for a
 // past day), "Last one done" (the quit start), the answer to an unanswered
-// day, the correction of a slip, and a cash question's one-tap answers.
+// day, the correction of a slip, naming an unknown slip, a reward pick, the
+// offline note, and a cash question's one-tap answers.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, Notice } from "@/components/ui";
 import { Tier } from "@/components/Tier";
-import { brisbaneLocal, countsFor, dayWords, lastNightDay, slipDate, slipDefault, type SlipWhen } from "@/lib/days";
+import { brisbaneLocal, countsFor, dayWords, lastNightDay, slipAt, slipDate, slipDefault, type SlipWhen } from "@/lib/days";
+import { priceText, rungWhen, type Rung72, type RungDays } from "./headline";
+import { answerOpen, slipAtOk } from "@/lib/lines";
 
 export type Craving = {
   id: string;
@@ -32,11 +35,15 @@ export const needs = ["calm", "escape", "stimulation", "bored", "reward"] as con
 const replacements = ["walk", "music", "shower", "breathing", "book", "gym", "build", "other"];
 
 async function record(kind: string, payload: Record<string, unknown>, idem: string, occurredAt?: string): Promise<string | null> {
+  return post("/api/record", occurredAt ? { kind, payload, idem, occurred_at: occurredAt } : { kind, payload, idem });
+}
+
+async function post(path: string, data: Record<string, unknown>): Promise<string | null> {
   try {
-    const res = await fetch("/api/record", {
+    const res = await fetch(path, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(occurredAt ? { kind, payload, idem, occurred_at: occurredAt } : { kind, payload, idem }),
+      body: JSON.stringify(data),
     });
     if (res.status === 401 || res.redirected) return "Signed out. Reload and sign in again.";
     if (res.status === 400) return "The app's record route refused the shape. Nothing was written.";
@@ -217,10 +224,11 @@ export function CravingForm() {
 
 /* --------------------------------------------------------- Slip form */
 
-// Any weed in any form and any nicotine in any form is a slip (9 Dec).
+// Any weed in any form and any nicotine in any form is a slip (9 Dec). Each
+// ends its own run (Clean headline); both are slips.
 const substances = [
   { key: "weed", word: "Weed" },
-  { key: "vape", word: "Nicotine" },
+  { key: "nicotine", word: "Nicotine" },
 ] as const;
 
 // ?slip=1: the slip protocol. One slip is data. It lands on the day its own
@@ -230,15 +238,18 @@ const substances = [
 // known. Between midnight and 4am "Last night" is the night still running
 // (today's 4am day), never the night before it. The line under the chips
 // names the day in plain words. Only slip.logged is written: a later clean
-// tap never erases it.
-export function SlipForm({ dayKey, initialSubstance, day }: { dayKey: string; initialSubstance?: string; day?: string }) {
+// tap never erases it. ?at= (Brisbane wall time, from a cash question's "Not
+// normal") opens it on that time, picked.
+export function SlipForm({ dayKey, initialSubstance, day, at }: { dayKey: string; initialSubstance?: string; day?: string; at?: string }) {
   const router = useRouter();
-  const [substance, setSubstance] = useState<"weed" | "vape" | null>(
-    initialSubstance === "weed" || initialSubstance === "vape" ? initialSubstance : null,
+  // ?substance=vape is the nicotine mark's link.
+  const [substance, setSubstance] = useState<"weed" | "nicotine" | null>(
+    initialSubstance === "weed" ? "weed" : initialSubstance === "nicotine" || initialSubstance === "vape" ? "nicotine" : null,
   );
   const [openedAt] = useState(() => Date.now());
-  const [when, setWhen] = useState<SlipWhen>(slipDefault(openedAt, day));
-  const [picked, setPicked] = useState(brisbaneNowLocal());
+  const atOk = slipAtOk(at, openedAt);
+  const [when, setWhen] = useState<SlipWhen>(atOk ? "pick" : slipDefault(openedAt, day));
+  const [picked, setPicked] = useState(atOk && at ? at : brisbaneNowLocal());
   const [what, setWhat] = useState("");
   const [need, setNeed] = useState<string>("");
   const [nextTime, setNextTime] = useState("");
@@ -251,11 +262,12 @@ export function SlipForm({ dayKey, initialSubstance, day }: { dayKey: string; in
     setBusy(true);
     setFault(null);
     const payload: Record<string, unknown> = { substance };
-    let at: string | undefined;
-    // The day is the one the form showed when it opened, for "Just now" too.
+    // The day is the one the form showed when it opened, for "Just now" too,
+    // and "Just now" sends that moment as its time (finding 4): a slip with a
+    // known time, not a day-only one.
     const date = slipDate(when, dayKey, openedAt, day);
     if (date) payload.date = date;
-    if (when === "pick") at = localToIso(picked);
+    const at = slipAt(when, openedAt, picked);
     if (what.trim()) payload.what = what.trim().slice(0, 2000);
     if (need.trim()) payload.need = need.trim().slice(0, 100);
     if (nextTime.trim()) payload.next_time = nextTime.trim().slice(0, 500);
@@ -277,7 +289,7 @@ export function SlipForm({ dayKey, initialSubstance, day }: { dayKey: string; in
       <p className="text-[13px] font-medium uppercase tracking-[0.08em] text-muted">Slip</p>
       <h2 className="display mt-2 text-[1.5rem] font-semibold leading-tight">One slip is data.</h2>
       <p className="mt-1 text-[15px] leading-snug text-muted">
-        Write it down while it is fresh. The day count restarts at 1 tomorrow; the longest run, the confirmed days and every craving beaten stay.
+        Write it down while it is fresh. Its own run restarts at 1 tomorrow; the confirmed clean days, the longest run and every craving beaten stay.
       </p>
 
       <p className="mt-4 text-[17px]">What</p>
@@ -352,7 +364,17 @@ export function SlipForm({ dayKey, initialSubstance, day }: { dayKey: string; in
 
 /* ---------------------------------------------------- Slip correction */
 
-export type SlipLine = { id: string; kind: string; at: string; day: string; substance: string | null };
+/** run: the run the slip ends (Clean headline); vape reads as nicotine, other as weed, unknown or none as both until named.
+ *  after_last_use: a use after the last use and before Day 1, a later last use. */
+export type SlipLine = {
+  id: string;
+  kind: string;
+  at: string;
+  day: string;
+  substance: string | null;
+  run?: "weed" | "nicotine" | "both";
+  after_last_use?: boolean;
+};
 
 // A slip is undone only by a line that names it (slip.corrected). Two taps:
 // "That was wrong", then "Yes, undo it".
@@ -372,21 +394,75 @@ export function SlipRow({ slip, dayKey }: { slip: SlipLine; dayKey: string }) {
     else router.refresh();
   }
 
+  // The morning "Slipped" does not ask which, so it ends both runs until he
+  // names it: one tap writes the named slip for the same day, then the
+  // correction of the unnamed one (in that order, so a failure between the
+  // two leaves the day a slip day, never clean).
+  async function name(sub: "weed" | "nicotine") {
+    setBusy(true);
+    setFault(null);
+    let err = await record("slip.logged", { substance: sub, date: slip.day, via: "which" }, `name-${slip.id}`);
+    if (!err || err.startsWith("The ledger already holds")) {
+      err = await record("slip.corrected", { slip_id: slip.id, reason: `Named: ${sub}` }, `correct-${slip.id}`);
+      if (err && err.startsWith("The ledger already holds")) err = null;
+    }
+    setBusy(false);
+    if (err) setFault(err);
+    else router.refresh();
+  }
+
   // A later "Last one done" names a use day: shown with the slips, changed by a new last use or voided
   // with "That was wrong" under the quit line (#quit).
   const lastUse = slip.kind === "quit.started";
-  const what = lastUse ? "Last use" : slip.substance === "weed" ? "Weed" : slip.substance === "vape" ? "Nicotine" : "Slip";
+  const unnamed = slip.kind === "slip.logged" && (slip.substance === null || slip.substance === "unknown");
+  // A use after the last use and before Day 1 is a later last use: the 72
+  // hours run from it, and the last use under the quit line can be changed.
+  const afterLast = !!slip.after_last_use;
+  const what = lastUse
+    ? "Last use"
+    : afterLast
+      ? "After the last use"
+      : slip.substance === "weed"
+      ? "Weed"
+      : slip.substance === "vape" || slip.substance === "nicotine"
+        ? "Nicotine"
+        : slip.run === "both"
+          ? "Weed and nicotine"
+          : unnamed
+            ? "Slip, not named: counts for both"
+            : "Other, counted as weed";
   return (
     <li className="row flex min-h-14 items-center gap-3 py-3">
-      <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-bad" />
+      <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-line" />
       <span className="min-w-0 flex-1">
         <span className="block text-[17px] leading-snug text-ink">
           {what} · {capital(dayWords(slip.day, dayKey, now))}
         </span>
         <span className="mt-0.5 flex items-center justify-between gap-3 text-[14px] leading-snug text-muted">
-          <span>logged {clock(slip.at)}</span>
+          <span>
+            logged {clock(slip.at)}
+            {afterLast && (
+              <>
+                {" · "}
+                <a href="#quit" className="text-accent">
+                  Change the last use
+                </a>
+              </>
+            )}
+          </span>
           <Tier tier="self_reported" />
         </span>
+        {unnamed && (
+          <span className="mt-2 flex flex-wrap items-center gap-2 text-[14px] text-muted">
+            <span>Which one?</span>
+            <button type="button" onClick={() => name("weed")} disabled={busy} className="min-h-11 rounded-full border border-line px-4 text-[15px] text-ink disabled:opacity-50">
+              Weed
+            </button>
+            <button type="button" onClick={() => name("nicotine")} disabled={busy} className="min-h-11 rounded-full border border-line px-4 text-[15px] text-ink disabled:opacity-50">
+              Nicotine
+            </button>
+          </span>
+        )}
         {fault && <span className="mt-1 block text-[14px] text-bad">{fault}</span>}
       </span>
       {lastUse ? (
@@ -538,7 +614,7 @@ export function QuitStart({ started, eventId }: { started: boolean; eventId?: st
   }
   return (
     <div className="mt-4 border-l-2 border-accent pl-4">
-      <p className="text-[17px] leading-snug">{started ? "When was the last use?" : "Pen still in use. When the last one is done, tap here."}</p>
+      <p className="text-[17px] leading-snug">{started ? "When was the last use?" : "When the last one is done, tap here."}</p>
       <input
         type="datetime-local"
         value={at}
@@ -561,11 +637,13 @@ export function QuitStart({ started, eventId }: { started: boolean; eventId?: st
 
 /* ---------------------------------------------------- Cash question */
 
-export type Answer = { label: string; kind: string; payload: Record<string, unknown> };
+/** open: where the answer leads after it is written ("Not normal" opens the slip form). */
+export type Answer = { label: string; kind: string; payload: Record<string, unknown>; open?: string };
 export type Question = { id: string; about_event_id: string; title: string; body: string; answers: Answer[]; asked_at: string };
 
-// "Cash $50 at 2:10pm: what for?" One tap. "The pen" also logs the slip on the
-// day of the cash (the server writes both lines).
+// "Cash $50 at 2:10pm: what for?" One tap: Normal, or Not normal, which
+// writes the answer and opens the slip form on the day (and time, when known)
+// of the cash. Nothing is red: the answer is his, never a verdict.
 export function CashQuestion({ q }: { q: Question }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
@@ -574,9 +652,12 @@ export function CashQuestion({ q }: { q: Question }) {
   async function answer(a: Answer) {
     setBusy(a.label);
     setFault(null);
-    const err = await record(a.kind, a.payload, `cash-${q.about_event_id}`);
+    const err = await record(a.kind, a.payload, `cash-${q.about_event_id}-${String(a.payload.answer ?? "")}`);
     setBusy(null);
-    if (err) setFault(err);
+    // Not normal opens the slip form even when the answer was already in.
+    const open = answerOpen(a.open);
+    if (err && !(open && err.startsWith("The ledger already holds"))) setFault(err);
+    else if (open) router.push(open);
     else router.refresh();
   }
 
@@ -593,9 +674,7 @@ export function CashQuestion({ q }: { q: Question }) {
             type="button"
             onClick={() => answer(a)}
             disabled={busy !== null}
-            className={`min-h-11 rounded-full border px-4 text-[15px] disabled:opacity-50 ${
-              a.payload.answer === "pen" ? "border-bad text-bad" : "border-line bg-background text-ink"
-            }`}
+            className="min-h-11 rounded-full border border-line bg-background px-4 text-[15px] text-ink disabled:opacity-50"
           >
             {busy === a.label ? "Saving…" : a.label}
           </button>
@@ -625,11 +704,12 @@ export function MarkRow({ substance, label, mark, dayKey, slipped }: { substance
   }
 
   const word = slipped ? "Slip logged today" : mark === true ? "Clean so far" : mark === false ? "Slipped" : "Not marked";
-  const colour = slipped || mark === false ? "text-bad" : mark === true ? "text-ok" : "text-muted";
+  // A slip is a time and a need, never red.
+  const colour = mark === true && !slipped ? "text-ok" : "text-muted";
 
   return (
     <li className="row flex min-h-14 items-center gap-3 py-3">
-      <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${slipped || mark === false ? "bg-bad" : mark === true ? "bg-ok" : "bg-line"}`} />
+      <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${mark === true && !slipped ? "bg-ok" : "bg-line"}`} />
       <span className="min-w-0 flex-1">
         <span className="block text-[17px] leading-snug text-ink">{label}</span>
         <span className={`mt-0.5 flex items-center justify-between gap-3 text-[14px] leading-snug ${colour}`}>
@@ -656,5 +736,127 @@ export function MarkRow({ substance, label, mark, dayKey, slipped }: { substance
         )}
       </span>
     </li>
+  );
+}
+
+/* ----------------------------------------------------------- Rewards */
+
+export type RewardOption = { key: string; title: string; price_aud: number; price_tier: "estimated"; priced_on: string };
+export type RewardPick = {
+  event_id: string;
+  option: string;
+  title: string;
+  price_aud: number | null;
+  price_tier: "estimated";
+  priced_on: string | null;
+  picked_at: string;
+  tier: "self_reported";
+};
+export type RewardRungData = { rung: "72h" | "day30" | "day90"; title: string; clock: Rung72 | RungDays; options: RewardOption[]; pick: RewardPick | null };
+
+function shortDay(d: string): string {
+  return new Date(`${d}T12:00:00+10:00`).toLocaleDateString("en-AU", { timeZone: "Australia/Brisbane", day: "numeric", month: "short" });
+}
+
+// One rung: when it falls (derived), three options with a rough price
+// (estimated, with the day it was priced), one tap to pick, one tap to swap.
+// The pick is a reward.picked ledger line; the latest wins. The system books
+// nothing and sends nothing to anyone.
+export function RewardRung({ r, started }: { r: RewardRungData; started: boolean }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [fault, setFault] = useState<string | null>(null);
+  const when = rungWhen(r.rung, r.clock, started);
+  const reached = !!r.clock && (r.clock as { reached?: boolean }).reached === true;
+  const pickedGone = r.pick && !r.options.some((o) => o.key === r.pick!.option) ? r.pick : null;
+
+  async function pick(option: string) {
+    setBusy(option);
+    setFault(null);
+    const err = await post("/clean/reward", { rung: r.rung, option });
+    setBusy(null);
+    if (err && !err.startsWith("The ledger already holds")) setFault(err);
+    else router.refresh();
+  }
+
+  return (
+    <div className="py-3">
+      <p className="flex items-baseline justify-between gap-3">
+        <span className="text-[17px] font-semibold leading-snug text-ink">{r.title}</span>
+        <span className="flex items-center gap-2 text-[14px] leading-snug text-muted">
+          <span className={reached ? "text-ok" : ""}>{when.text}</span>
+          <Tier tier={when.tier} glyphOnly />
+        </span>
+      </p>
+      {reached && r.pick && (
+        <p className="mt-1 text-[15px] leading-snug text-ink">
+          Your pick: {r.pick.title}. Book it when you are ready.
+        </p>
+      )}
+      <ul className="mt-2 flex flex-col gap-2">
+        {r.options.map((o) => {
+          const on = r.pick?.option === o.key;
+          return (
+            <li key={o.key}>
+              <button
+                type="button"
+                aria-pressed={on}
+                onClick={() => pick(o.key)}
+                disabled={busy !== null || on}
+                className={`flex min-h-14 w-full items-center gap-3 rounded-xl border px-4 py-2 text-left disabled:cursor-default ${
+                  on ? "border-accent bg-accent text-accent-ink" : "border-line bg-background text-ink"
+                }`}
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[16px] leading-snug">{busy === o.key ? "Saving…" : o.title}</span>
+                  <span className={`mt-0.5 flex items-center gap-2 text-[13px] leading-snug ${on ? "text-accent-ink" : "text-muted"}`}>
+                    <span>
+                      {priceText(o.price_aud)}, priced {shortDay(o.priced_on)}
+                    </span>
+                    <Tier tier="estimated" glyphOnly />
+                  </span>
+                </span>
+                <span className="shrink-0 text-[13px] font-semibold">{on ? "Your pick" : "Pick"}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {pickedGone && (
+        <p className="mt-2 flex items-center gap-2 text-[14px] leading-snug text-muted">
+          <span>
+            Your pick: {pickedGone.title}
+            {pickedGone.price_aud !== null ? `, ${priceText(pickedGone.price_aud)}` : ""}. It has left the menu; tap another to swap.
+          </span>
+          <Tier tier="self_reported" glyphOnly />
+        </p>
+      )}
+      {fault && <Notice kind="bad">{fault}</Notice>}
+    </div>
+  );
+}
+
+/* ----------------------------------------------------------- Offline */
+
+// The screen is drawn by the server. Offline, it says what it shows is from
+// when it was drawn, and that taps here wait; the Action Button still logs
+// (it queues on the phone).
+export function OfflineNote({ drawnAt }: { drawnAt: string }) {
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    const update = () => setOffline(!navigator.onLine);
+    update();
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
+  if (!offline) return null;
+  return (
+    <Notice kind="warn">
+      Offline. These numbers are from {clock(drawnAt)}. Taps here will not save until you are back online; the Action Button still logs.
+    </Notice>
   );
 }

@@ -1,4 +1,5 @@
 // Today: what should I do right now, in three seconds. In order: the Now card,
+// the day's lines (the first line after the wake, a night out, the 9pm line),
 // the three non-negotiables (clean, morning anchor, movement), the day mode,
 // the live timeline strip, apps against the cap, spending against pace, and
 // the quick actions in the lower half. Every number opens its ledger lines and
@@ -11,6 +12,7 @@ import { Tier } from "@/components/Tier";
 import { Empty, Legend, Notice, Num, Row, Rows, Screen, Section, Stale, clock, dayText, type NextAction, type TierName } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { markOpened, param, type Params } from "@/lib/opened";
+import { hhmm } from "@/lib/lines";
 import { QuickActions, Sheets, type SheetName } from "./TodayClient";
 import { CashQuestion, type Question } from "./clean/CleanClient";
 
@@ -78,6 +80,20 @@ type CleanCount = {
   ask: { day: string; question: string } | null;
 };
 
+// The day layer (20261209230000_day_layer.sql): the first line after the
+// wake (to noon), the 9pm line (or Night 1's fact alone), a planned night out.
+// The tags in the words, (D) (M) (E), carry each figure's tier; the mark on
+// the line is the plan's tier.
+type DayLine = {
+  kind: "morning" | "night_plan" | "night_note";
+  title: string;
+  body: string | null;
+  note?: string | null;
+  tier: TierName;
+  ask?: { day: string; question: string } | null;
+};
+type Outing = { date: string; type: string; starts_at: string; dock_by: string | null; line: string; tier: TierName };
+
 type Summary = {
   day_key: string;
   events_today: number;
@@ -97,6 +113,9 @@ type Summary = {
   now_card?: NowCard;
   clean?: CleanCount;
   questions?: Question[];
+  first_line?: DayLine | null;
+  night_plan?: DayLine | null;
+  outing?: Outing | null;
 };
 
 // app.clean_summary: only the keys this screen reads.
@@ -282,6 +301,38 @@ export default async function Today({ searchParams }: { searchParams: Promise<Pa
         <p className="mt-3 text-[15px] leading-snug text-muted">
           {quitLine} <Link href="/clean#quit" className="text-accent">Clean ›</Link>
         </p>
+      )}
+
+      {/* The day's lines: the first line after the wake, a night out, the 9pm line */}
+      {(s?.first_line || s?.outing || s?.night_plan) && (
+        <Section title="The day">
+          <Rows>
+            {s?.first_line && (
+              <Row
+                title={s.first_line.body ?? s.first_line.title}
+                meta={s.first_line.ask ? `${s.first_line.ask.question} Answer on Clean` : "From the plan"}
+                tier={s.first_line.tier}
+                href={s.first_line.ask ? "/clean#ask" : "/timeline"}
+              />
+            )}
+            {s?.outing && (
+              <Row
+                title={`${s.outing.type === "dinner" ? "Dinner" : "Out"} tonight, ${hhmm(s.outing.starts_at)}. After, home. "${s.outing.line}"`}
+                meta={s.outing.dock_by ? `Dock by ${hhmm(s.outing.dock_by)}` : "Your plan"}
+                tier={s.outing.tier}
+                href="/timeline"
+              />
+            )}
+            {s?.night_plan && (
+              <Row
+                title={s.night_plan.body ?? s.night_plan.note ?? s.night_plan.title}
+                meta={s.night_plan.body && s.night_plan.note ? s.night_plan.note : "Nothing to tap"}
+                tier={s.night_plan.tier}
+                href="/timeline"
+              />
+            )}
+          </Rows>
+        </Section>
       )}
 
       {/* Open questions (the cash check): one tap each */}

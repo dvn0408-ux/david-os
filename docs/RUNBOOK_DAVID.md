@@ -529,7 +529,7 @@ With Claude Code, confirm three things work on your phone:
 
 1. The Action Button logs a craving and the 10-minute alert arrives.
 2. The 9pm clean tap works, and the morning confirmation shows up when you stop the alarm. The 9pm tap means "clean so far"; stopping the 7:30am alarm asks you to confirm last night with one tap, and only a confirmed day counts.
-3. The 10:15pm dock alert arrived on Friday and Saturday night. The app lists them under Alerts.
+3. The dock alert works. Friday is the dinner: one alert at 6:45pm before it, and the dock alert is held to 11:30pm (none if you have docked by then). Saturday it comes at 10:15pm if the phone is off the charger. The app lists them under Alerts.
 
 Re-check the same three on Monday 14 December at 6pm. If any does not work, the quit date does not move, and the fallback below is already on the phone.
 

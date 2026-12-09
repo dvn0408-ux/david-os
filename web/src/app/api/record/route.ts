@@ -3,8 +3,10 @@
 // slip, a want, a spend judgement, a plan block. Same origin, so the session
 // cookie makes it his. The shape is checked here before app.record checks it
 // again against the registered JSON schema; the kinds and limits below mirror
-// 20261208083100_event_kinds.sql and 20261209220000_clean_model.sql. The
-// payload is never logged.
+// 20261208083100_event_kinds.sql, 20261209220000_clean_model.sql and
+// 20261209240000_clean_headline.sql (slip substance nicotine) and
+// 20261209230000_day_layer.sql (cash answers normal and not_normal; the earlier
+// answers stay valid for open pages). The payload is never logged.
 //
 // Every payload also carries "client": iphone, mac or other, read from the
 // request's user agent (night rule 16). Only lines written from the iPhone
@@ -14,12 +16,12 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/opened";
-import { isCalendarDay } from "@/lib/days";
+import { isCalendarDay, slipDayMatches } from "@/lib/days";
 
 const needs = ["calm", "escape", "stimulation", "bored", "reward"];
 const substances = ["weed", "vape", "both"];
-const slipSubstances = ["weed", "vape", "other", "unknown"];
-const cashAnswers = ["food", "gift", "ellie", "other", "pen"];
+const slipSubstances = ["weed", "nicotine", "vape", "other", "unknown"];
+const cashAnswers = ["normal", "not_normal", "food", "gift", "ellie", "other"];
 const isoTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}:\d{2})$/;
 
 type ClientName = "iphone" | "mac" | "other";
@@ -105,7 +107,8 @@ function validate(kind: string, p: Clean): Clean | null {
       if (!optText(p, out, "need", 100)) return null;
       if (!optText(p, out, "next_time", 500)) return null;
       if (!optText(p, out, "via", 40)) return null;
-      // The day a slip lands on when its time is not known (a past day answered "Slipped").
+      // The day a slip lands on: alone when its time is not known (a past day
+      // answered "Slipped", "Last night"); beside occurred_at for "Just now".
       if (p.date !== undefined) {
         if (!isDate(p.date)) return null;
         out.date = p.date;
@@ -213,6 +216,13 @@ export async function POST(req: Request) {
   }
   const valid = validate(body.kind, body.payload);
   if (!valid) return bad;
+  // A slip sent with its own time ("Just now", "Pick the time") is marked
+  // time_known, so a date beside it never makes it a day-only slip; the date
+  // must be the 4am day of that time (finding 4).
+  if (body.kind === "slip.logged" && occurredAt) {
+    if (!slipDayMatches(valid.date as string | undefined, Date.parse(occurredAt))) return bad;
+    valid.time_known = true;
+  }
   const payload: Clean = { ...valid, client: clientOf(req.headers.get("user-agent")) };
 
   const supabase = await createClient();

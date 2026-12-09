@@ -98,6 +98,28 @@ export function slipDate(when: SlipWhen, dayKey: string, openedAt: number, named
   return undefined;
 }
 
+/**
+ * The time the slip form sends as occurred_at (finding 4). "Just now" sends
+ * the moment the form opened, with the date of that 4am day (slipDate), so
+ * the slip has its own time: its 72 hours run from it, and a use after the
+ * last use at 1:35am is counted. "Pick the time" sends the picked Brisbane
+ * wall time. "Last night" and a named day send no time: only the day is known.
+ */
+export function slipAt(when: SlipWhen, openedAt: number, picked?: string): string | undefined {
+  if (when === "now") return `${new Date(openedAt + 10 * HOUR).toISOString().slice(0, 19)}+10:00`;
+  if (when === "pick" && picked) return `${picked}:00+10:00`;
+  return undefined;
+}
+
+/**
+ * A slip that carries both a date and its own time must name the 4am day that
+ * time falls in. The record route refuses one that does not, then marks the
+ * line time_known.
+ */
+export function slipDayMatches(date: string | undefined, atMs: number): boolean {
+  return date === undefined || date === dayKeyAt(atMs);
+}
+
 /** The sentence under the slip form's "When" chips: which day the slip counts for. */
 export function countsFor(when: SlipWhen, dayKey: string, nowMs: number, namedDay?: string): string {
   if (when === "now") return `Counts for ${dayWords(dayKey, dayKey, nowMs)}.`;

@@ -12,7 +12,9 @@ import {
   isCalendarDay,
   isSmallHours,
   lastNightDay,
+  slipAt,
   slipDate,
+  slipDayMatches,
   slipDefault,
 } from "../src/lib/days.ts";
 
@@ -106,4 +108,41 @@ test("eighth pass: 'Just now' sends the day the form showed when it opened", () 
   assert.equal(slipDate("pick", dayKey, opened), undefined);
   // An ordinary afternoon: "Just now" is today.
   assert.equal(slipDate("now", "2026-12-18", at("2026-12-18T14:00")), "2026-12-18");
+});
+
+test("finding 4: 'Just now' sends the moment the form opened as its time", () => {
+  // Last use Thursday 10, 10:40pm. The form opened at 1:35am Friday 11.
+  const opened = at("2026-12-11T01:35");
+  const dayKey = dayKeyAt(opened);
+  assert.equal(slipDefault(opened), "now");
+  assert.equal(slipDate("now", dayKey, opened), "2026-12-10");
+  assert.equal(slipAt("now", opened), "2026-12-11T01:35:00+10:00");
+  assert.equal(Date.parse(slipAt("now", opened)), opened);
+  // The date and the time name the same 4am day, so the route takes it.
+  assert.equal(slipDayMatches(slipDate("now", dayKey, opened), Date.parse(slipAt("now", opened))), true);
+  // Saturday 12, 3pm: the time is 3pm, not the day alone.
+  const sat = at("2026-12-12T15:00");
+  assert.equal(slipAt("now", sat), "2026-12-12T15:00:00+10:00");
+  assert.equal(slipDate("now", dayKeyAt(sat), sat), "2026-12-12");
+  // Known-bad: the form before the fix sent the date and no time, which the
+  // server read as a day-only slip (time unknown).
+  const before = { date: slipDate("now", dayKey, opened), at: undefined };
+  assert.notEqual(before.at, slipAt("now", opened));
+  // "Last night" at 8:10am Friday sends Thursday and no time; a named day too.
+  const morning = at("2026-12-11T08:10");
+  assert.equal(slipDefault(morning), "last_night");
+  assert.equal(slipDate("last_night", dayKeyAt(morning), morning), "2026-12-10");
+  assert.equal(slipAt("last_night", morning), undefined);
+  assert.equal(slipAt("day", morning), undefined);
+  // "Pick the time" sends the picked wall time and no date.
+  assert.equal(slipAt("pick", morning, "2026-12-11T01:30"), "2026-12-11T01:30:00+10:00");
+  assert.equal(slipDate("pick", dayKeyAt(morning), morning), undefined);
+});
+
+test("finding 4: a slip's date and time must name the same 4am day", () => {
+  assert.equal(slipDayMatches(undefined, at("2026-12-11T01:30")), true);
+  assert.equal(slipDayMatches("2026-12-10", at("2026-12-11T03:59")), true);
+  // Known-bad: a date the time does not fall in is refused.
+  assert.equal(slipDayMatches("2026-12-11", at("2026-12-11T03:59")), false);
+  assert.equal(slipDayMatches("2026-12-10", at("2026-12-11T04:00")), false);
 });

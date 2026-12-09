@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(483);
+select plan(484);
 
 -- David, a stranger, the phone, the owner setting and one live subscription.
 insert into auth.users (id, email, email_confirmed_at) values
@@ -150,8 +150,11 @@ select app.record('slip.logged', '{"substance":"vape","what":"one puff"}', '2026
 select is(pg_temp.today('2026-12-16T12:35:00+10:00') -> 'now_card' ->> 'kind', 'slip', 'a slip inside three hours is the follow-up card');
 select is(pg_temp.today('2026-12-16T20:30:00+10:00') -> 'now_card' ->> 'kind', 'clean_tap', 'after 8pm with no clean marks the Now card is the clean tap');
 select is(pg_temp.today('2026-12-16T20:30:00+10:00') -> 'now_card' ->> 'url', '/clean', 'the clean tap card opens Clean');
+select is(pg_temp.today('2026-12-16T20:30:00+10:00') -> 'now_card' ->> 'title', 'Mark weed clean today.',
+          'after a nicotine slip the tap offers weed only (known-bad: it asked to mark the slipped day clean)');
 select app.record('clean.status', '{"substance":"weed","clean":true,"date":"2026-12-16"}', '2026-12-16T20:10:00+10:00');
-select is(pg_temp.today('2026-12-16T20:30:00+10:00') -> 'now_card' ->> 'body', 'Nicotine is not marked yet. Not marked is not a pass.', 'one mark missing still asks');
+select isnt(pg_temp.today('2026-12-16T20:30:00+10:00') -> 'now_card' ->> 'kind', 'clean_tap',
+            'weed marked and nicotine slipped: nothing left to mark, so no clean tap (it asked for nicotine)');
 select app.record('clean.status', '{"substance":"vape","clean":true,"date":"2026-12-16"}', '2026-12-16T20:11:00+10:00');
 select is(pg_temp.today('2026-12-16T20:30:00+10:00') -> 'now_card' ->> 'kind', 'block', 'both marks made, the evening block is the card');
 select is(pg_temp.today('2026-12-16T20:30:00+10:00') -> 'clean_today', '{"vape": true, "weed": true, "tier": "self_reported"}'::jsonb, 'Today carries both clean marks');
@@ -384,11 +387,11 @@ select pg_temp.phone('craving.logged', '2026-12-20T09:04:00+10:00', '{"need":"re
 -- The reply's body starts with the line, then the record so far.
 create function pg_temp.starts(id uuid, at text, line text) returns text language sql as $$
   select left(ledger.reply(id, at::timestamptz) ->> 'body', length(line) + 1) $$;
-select is(pg_temp.starts(:'cr_calm', '2026-12-20T09:00:20+10:00', 'A walk, music, a shower, two minutes of slow breathing, prayer.'), 'A walk, music, a shower, two minutes of slow breathing, prayer. ', 'calm: the pack''s line');
-select is(pg_temp.starts(:'cr_escape', '2026-12-20T09:01:20+10:00', 'Atomic Habits, a podcast walk, build something, time with Ellie.'), 'Atomic Habits, a podcast walk, build something, time with Ellie. ', 'escape: the pack''s line');
-select is(pg_temp.starts(:'cr_stim', '2026-12-20T09:02:20+10:00', 'The gym, a hard problem, a sales call, build something.'), 'The gym, a hard problem, a sales call, build something. ', 'stimulation: the pack''s line');
-select is(pg_temp.starts(:'cr_bored', '2026-12-20T09:03:20+10:00', 'Walk. Read Atomic Habits. Build something. Pickleball. One of these, now.'), 'Walk. Read Atomic Habits. Build something. Pickleball. One of these, now. ', 'bored: the pack''s line, no list that does not exist');
-select is(pg_temp.starts(:'cr_reward', '2026-12-20T09:04:20+10:00', 'The gym was the win. The ladder holds the reward. $150 a week is yours now.'), 'The gym was the win. The ladder holds the reward. $150 a week is yours now. ', 'reward: the pack''s line answers the relapse thought');
+select is(pg_temp.starts(:'cr_calm', '2026-12-20T09:00:20+10:00', 'Calm: two breaths in, one long breath out, five times. Then Mac Miller or country, and a walk.'), 'Calm: two breaths in, one long breath out, five times. Then Mac Miller or country, and a walk. ', 'calm: the pack''s line');
+select is(pg_temp.starts(:'cr_escape', '2026-12-20T09:01:20+10:00', 'Escape: walk 10, music on, or call Ellie.'), 'Escape: walk 10, music on, or call Ellie. ', 'escape: the pack''s line');
+select is(pg_temp.starts(:'cr_stim', '2026-12-20T09:02:20+10:00', 'Stimulation: the hardest task on your list for 10 minutes, or the gym.'), 'Stimulation: the hardest task on your list for 10 minutes, or the gym. ', 'stimulation: the pack''s line');
+select is(pg_temp.starts(:'cr_bored', '2026-12-20T09:03:20+10:00', 'Bored: pick one now. Walk, sauna, Atomic Habits, build something.'), 'Bored: pick one now. Walk, sauna, Atomic Habits, build something. ', 'bored: the pack''s line, no list that does not exist');
+select is(pg_temp.starts(:'cr_reward', '2026-12-20T09:04:20+10:00', 'Reward: you train because that''s who you are now. The sauna is the reward, then the next block.'), 'Reward: you train because that''s who you are now. The sauna is the reward, then the next block. ', 'reward: the pack''s line answers the relapse thought, never "the gym was the win"');
 
 -- Opens since 8pm: one definition across both apps, on the pause screen and on Today.
 select pg_temp.phone('app.opened', '2026-12-21T20:30:00+10:00', '{"app":"instagram"}');

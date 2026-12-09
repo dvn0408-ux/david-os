@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(131);
+select plan(135);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values ('00000000-0000-0000-0000-00000000d0d0', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
@@ -26,6 +26,8 @@ insert into ops.push_subscription (id, user_id, endpoint, p256dh, auth) values
 -- The rules added on 9 December (N2, N3, N7, N9, N13, N14) are switched off
 -- for the N1 and N6 checks above their own section, so a silent feed in these
 -- fixtures does not queue an N14 into their counts. They are tested below.
+select is((select enabled from nudge.rule where key = 'N13'), false,
+          'N13, the old 9pm "clean so far?" alert, ships switched off (the 9pm line is the plan, nothing to tap)');
 update nudge.rule set enabled = false where key in ('N2', 'N3', 'N7', 'N9', 'N13', 'N14');
 
 -- The phone writes one event at a Brisbane time; the server clock is the same moment.
@@ -118,8 +120,8 @@ update nudge.rule set enabled = true where key = 'N6';
 -- The craving reply.
 select pg_temp.phone('craving.logged', '2026-12-18T20:00:00+10:00', '{"need":"calm","intensity":3}') as fresh \gset
 select is(ledger.reply(:'fresh', '2026-12-18T20:00:20+10:00') ->> 'title', 'Remember your potential. God''s watching.', 'the reply leads with his why line');
-select alike(ledger.reply(:'fresh', '2026-12-18T20:00:20+10:00') ->> 'body', 'A walk, music, a shower, two minutes of slow breathing, prayer.%',
-             'the reply lists the replacements for the need, word for word as DOS Craving shows them');
+select alike(ledger.reply(:'fresh', '2026-12-18T20:00:20+10:00') ->> 'body', 'Calm: two breaths in, one long breath out, five times. Then Mac Miller or country, and a walk.%',
+             'the reply lists the replacements for the need, word for word as DOS Craving shows them (phone/make.py NEEDS)');
 select alike(ledger.reply(:'fresh', '2026-12-18T20:00:20+10:00') ->> 'body', '%2 of 2 passed.%', 'the reply carries his record');
 select pg_temp.phone('craving.resolved', '2026-12-16T20:30:00+10:00', jsonb_build_object('craving_id', :'id', 'passed', false));
 select alike(ledger.reply(:'fresh', '2026-12-18T20:00:20+10:00') ->> 'body', '%1 of 2 passed.%', 'a second verdict on a craving replaces the first in the record');
@@ -337,19 +339,36 @@ select is(pg_temp.sent('N14', '% heartbeat'), 0::bigint, 'a heartbeat silent for
 select is(pg_temp.sent('N14', '% health.steps'), 0::bigint, 'a step count silent for three days does not fire N14');
 select is(pg_temp.sent('N14', '% app.opened'), 0::bigint, 'eleven days off Instagram and TikTok never fire N14 (known-bad for the 3-day gap)');
 
--- The attention budget: 8 a day, not counting N2, N6 and N9.
+-- The push cap: 4 planned alerts a day (ops.setting push_cap), not counting
+-- the exempt keys (ops.setting push_exempt: the dock alerts, the craving
+-- follow-up, a watched purchase, a night out).
 insert into nudge.sent (rule_key, title, body, url, subscription_id, slot, sent_at)
-select 'N14', 'x', 'x', '/setup', '00000000-0000-0000-0000-0000000000a1', '2027-02-01 k' || i, '2027-02-01T10:00:00+10:00' from generate_series(1, 8) i;
-select is(pg_temp.tick('2027-02-01T21:01:00+10:00') -> 'budget_left', '0'::jsonb, 'eight sends use the day''s budget');
-select is(pg_temp.sent('N13', '2027-02-01 21:00'), 0::bigint, 'N13 does not fire when the budget is spent');
+select 'N14', 'x', 'x', '/setup', '00000000-0000-0000-0000-0000000000a1', '2027-02-01 k' || i, '2027-02-01T10:00:00+10:00' from generate_series(1, 4) i;
+insert into nudge.sent (rule_key, title, body, url, subscription_id, slot, sent_at)
+select r, 'x', 'x', '/', '00000000-0000-0000-0000-0000000000a1', '2027-02-01 x' || r, '2027-02-01T11:00:00+10:00'
+  from unnest(array['N1', 'N2', 'N6', 'N9', 'going_out']) r;
+select is(pg_temp.tick('2027-02-01T21:01:00+10:00') -> 'budget_left', '0'::jsonb,
+          'four planned sends use the day''s cap of 4; the dock alerts, the follow-up, a purchase and a night out do not count (it was 8)');
+select is(pg_temp.sent('N13', '2027-02-01 21:00'), 0::bigint, 'N13 does not fire when the cap is spent');
+-- The exempt rows were only there to be left out of the count.
+delete from nudge.sent where slot like '2027-02-01 x%';
+select is(pg_temp.sent('night_plan', '2027-02-01 %'), 0::bigint, 'nor does the 9pm line: a fifth planned alert is never sent');
 select pg_temp.phone('pay.tapped', '2027-02-01T21:02:00+10:00', '{"merchant":"VAPE KING","amount":"$25.00","card":"NAB"}');
 select pg_temp.tick('2027-02-01T21:03:00+10:00');
 select is(pg_temp.sent('N9'), 3::bigint, 'N9 is exempt from the budget');
 insert into nudge.sent (rule_key, title, body, url, subscription_id, slot, sent_at)
-select 'N14', 'x', 'x', '/setup', '00000000-0000-0000-0000-0000000000a1', '2027-02-02 k' || i, '2027-02-02T10:00:00+10:00' from generate_series(1, 6) i;
+select 'N14', 'x', 'x', '/setup', '00000000-0000-0000-0000-0000000000a1', '2027-02-02 k' || i, '2027-02-02T10:00:00+10:00' from generate_series(1, 2) i;
 select pg_temp.tick('2027-02-02T21:01:00+10:00');
-select is(pg_temp.sent('N13', '2027-02-02 21:00'), 1::bigint, 'with two sends left N13 still fires');
-select is(pg_temp.sent('N14', '2027-02-02 charger.connected'), 0::bigint, 'N14 leaves the last two sends for the dock alert');
+select is(pg_temp.sent('N13', '2027-02-02 21:00'), 1::bigint, 'with two sends left N13 (switched on here) still fires');
+select is(pg_temp.sent('N14', '2027-02-02 charger.connected'), 0::bigint, 'N14 leaves the last send of the cap');
+select is(pg_temp.sent('night_plan', '2027-02-02 %'), 1::bigint, 'and the 9pm line takes it: four planned, no more');
+-- The known-bad fixture for the cap: raised back to 8, the fifth goes out.
+update ops.setting set value = '8' where key = 'push_cap';
+insert into nudge.sent (rule_key, title, body, url, subscription_id, slot, sent_at)
+select 'N14', 'x', 'x', '/setup', '00000000-0000-0000-0000-0000000000a1', '2027-02-03 k' || i, '2027-02-03T10:00:00+10:00' from generate_series(1, 4) i;
+select pg_temp.tick('2027-02-03T21:01:00+10:00');
+select is(pg_temp.sent('night_plan', '2027-02-03 %'), 1::bigint, 'known-bad: with the cap at 8 a fifth planned alert goes out');
+update ops.setting set value = '4' where key = 'push_cap';
 
 -- The known-bad fixture for each new rule: switched off, it must not fire.
 update nudge.rule set enabled = false where key in ('N2', 'N3', 'N7', 'N9', 'N13', 'N14');

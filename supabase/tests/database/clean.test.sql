@@ -7,7 +7,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(226);
+select plan(230);
 
 -- David, the phone, the bank feed, the owner setting and one live subscription.
 insert into auth.users (id, email, email_confirmed_at) values
@@ -334,7 +334,7 @@ select is(pg_temp.cs('2027-02-04T12:00:00+10:00') -> 'record',
           '{"logged": 2, "passed": 1, "tier": "self_reported", "pre_quit": 1, "resolved": 2}'::jsonb,
           '2: the record counts cravings from Day 1 only: 1 of 2 passed, the pre-quit one apart');
 select is(ledger.reply(:'c2', '2027-02-03T16:00:20+10:00') ->> 'body',
-          'The gym was the win. The ladder holds the reward. $150 a week is yours now. 1 of 1 passed. Ten minutes.',
+          'Reward: you train because that''s who you are now. The sauna is the reward, then the next block. 1 of 1 passed. Ten minutes.',
           '2: known-bad: the craving reply''s record leaves out the passed pre-quit craving (it would say 2 of 2)');
 select is(pg_temp.cs('2027-02-04T12:00:00+10:00') -> 'confirmed_total', '0'::jsonb,
           '2: known-bad: a confirmed mark for 31 January, before Day 1, never counts');
@@ -473,11 +473,20 @@ select is(pg_temp.cash_q(), 2::bigint, '9: two withdrawals, two questions');
 select is(jsonb_array_length(app._questions('2027-02-22T08:00:00+10:00')), 2, '9: both are open');
 select is(jsonb_typeof(app.inbox() -> 'questions'), 'array', '9: the Inbox carries the open questions');
 select is((select jsonb_agg(a ->> 'label') from jsonb_array_elements(app._questions('2027-02-22T08:00:00+10:00') -> 0 -> 'answers') a),
-          '["Food", "Gift", "Ellie", "Other", "The pen"]'::jsonb, '9: one-tap answers, the pen among them');
+          '["Normal", "Not normal"]'::jsonb, '9: one-tap answers, Normal and Not normal (blueprint B17; known-bad: it listed five, the pen named in red)');
+select ok(app._questions('2027-02-22T08:00:00+10:00')::text !~* '\mpen\M', '9: no answer names the pen after the out list');
+select is((select a ->> 'open' from jsonb_array_elements((select q -> 'answers' from jsonb_array_elements(app._questions('2027-02-22T08:00:00+10:00')) q
+                                                          where q ->> 'about_event_id' = :'atm2')) a where a ->> 'label' = 'Not normal'),
+          '/clean?slip=1&date=2027-02-21&at=2027-02-21T14:10', '9: Not normal opens the slip form on the day and at the time of the cash');
+select is((select a ->> 'open' from jsonb_array_elements((select q -> 'answers' from jsonb_array_elements(app._questions('2027-02-22T08:00:00+10:00')) q
+                                                          where q ->> 'about_event_id' = :'atm1')) a where a ->> 'label' = 'Not normal'),
+          '/clean?slip=1&date=2027-02-20', '9: a withdrawal the feed saw first opens the slip form on its day, time unknown');
 select is(jsonb_array_length(pg_temp.td('2027-02-22T08:00:00+10:00') -> 'questions'), 2, '9: Today carries the open questions');
 select is(pg_temp.td('2027-02-22T08:00:00+10:00') -> 'now_card' ->> 'kind', 'confirm', '9: the morning question outranks a cash question');
-select is(pg_temp.rec('cash.explained', jsonb_build_object('txn_event_id', :'atm1', 'answer', 'food'), '2027-02-22T08:05:00+10:00') -> 'accepted', '1'::jsonb,
-          '9: "food" is one tap');
+select is(pg_temp.rec('cash.explained', jsonb_build_object('txn_event_id', :'atm1', 'answer', 'not_normal'), '2027-02-22T08:05:00+10:00') -> 'accepted', '1'::jsonb,
+          '9: "Not normal" is one tap, written as the answer');
+select is((select count(*) from ledger.event where kind = 'slip.logged' and payload ->> 'cash_event_id' = :'atm1'), 0::bigint,
+          '9: and writes no slip by itself: the slip form is his to fill');
 select is(jsonb_array_length(app._questions('2027-02-22T08:10:00+10:00')), 1, '9: an answered question leaves the Inbox at once');
 select nudge.tick('2027-02-22T08:11:00+10:00');
 select isnt((select acted_at from nudge.question where about_event_id = :'atm1'), null, '9: and is recorded as acted on');
@@ -591,7 +600,7 @@ select is(pg_temp.cs('2027-03-05T12:06:00+10:00') -> 'record' -> 'passed', '2'::
 select is(pg_temp.cs('2027-03-05T12:06:00+10:00') -> 'slip_days', :'c_before'::jsonb -> 'slip_days', 'C: the slip days stay');
 select pg_temp.phone('craving.logged', '2027-03-05T12:30:00+10:00', '{"need":"bored","intensity":2}') as c4 \gset
 select is(ledger.reply(:'c4', '2027-03-05T12:30:20+10:00') ->> 'body',
-          'Walk. Read Atomic Habits. Build something. Pickleball. One of these, now. 2 of 3 passed. Ten minutes.',
+          'Bored: pick one now. Walk, sauna, Atomic Habits, build something. 2 of 3 passed. Ten minutes.',
           'C: the craving reply''s record counts from the first Day 1 too');
 -- A mistaken line, then the correction back: the mistake is not a use.
 select pg_temp.rec('quit.started', '{"last_use_at":"2027-03-05T12:40:00+10:00","client":"iphone"}', '2027-03-05T12:41:00+10:00');

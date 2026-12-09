@@ -1,16 +1,38 @@
-// The Clean screen: the why line, the day count, the craving an alert points
-// at, the unanswered days, tonight's marks, today's cravings and the record.
-// The count is app._clean on the server (CLEAN_MODEL.md, 9 December): Day 1
-// is the first 4am day after the last use (a quit.started line, or the
-// default date until one exists); an unanswered day holds the count; only a
-// slip resets it, and the screen then says "Back on since", never a large 0.
-// Every number is a Num that opens and carries its tier. ?log=1 opens the
-// craving form, ?slip=1 the slip protocol (?date= for a past day).
+// The Clean screen. The headline (DECISIONS 9 Dec, premortem decision 2):
+// total confirmed clean days as the big number, "answered N of M" beside it
+// as the number he beats; weed and nicotine as two runs, each restarting at
+// 1 after its own slip; the current run below. Never a big 0 (headline.ts).
+// Then the out list (the night of the last use only), the craving an alert
+// points at, the unanswered days, tonight's marks, the slips, today's
+// cravings, the record and the reward menu. The count is app._clean on the
+// server (CLEAN_MODEL.md, 9 December): Day 1 is the first 4am day after the
+// last use (a quit.started line, or the default date until one exists); an
+// unanswered day holds the run; only a slip restarts it. The why line is
+// quiet and never on the slip path. Every number is a Num that opens and
+// carries its tier. ?log=1 opens the craving form, ?slip=1 the slip protocol
+// (?date= for a past day).
 
 import { Empty, Legend, Notice, Num, Row, Rows, Screen, Section, dayText, type NextAction } from "@/components/ui";
+import { Tier } from "@/components/Tier";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid, markOpened, param, type Params } from "@/lib/opened";
-import { AskRow, CravingCard, CravingForm, MarkRow, QuitStart, QuitVoid, SlipForm, SlipRow, type Craving, type Mark, type SlipLine } from "./CleanClient";
+import {
+  AskRow,
+  CravingCard,
+  CravingForm,
+  MarkRow,
+  OfflineNote,
+  QuitStart,
+  QuitVoid,
+  RewardRung,
+  SlipForm,
+  SlipRow,
+  type Craving,
+  type Mark,
+  type RewardRungData,
+  type SlipLine,
+} from "./CleanClient";
+import { answered, headline, runText, type Run } from "./headline";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Clean" };
@@ -55,6 +77,11 @@ export type CleanSummary = {
   cravings_today: Craving[];
   record: { logged: number; resolved: number; passed: number; pre_quit: number };
   craving: (Craving & { resolved_at: string | null }) | null;
+  // Clean headline (20261209240000_clean_headline.sql).
+  headline: { confirmed: number; answered: number; of: number; open: number; tier: "self_reported" };
+  runs: { weed: Run; nicotine: Run };
+  out_list: { lines: string[]; until: string } | null;
+  rewards: RewardRungData[];
 };
 
 function clock(iso: string): string {
@@ -75,6 +102,7 @@ export default async function Clean({ searchParams }: { searchParams: Promise<Pa
   const slipOpen = param(params, "slip") === "1";
   const slipSubstance = param(params, "substance");
   const slipDay = param(params, "date");
+  const slipAt = param(params, "at");
   const supabase = await createClient();
   await markOpened(supabase, param(params, "opened"));
   const { data, error } = await supabase
@@ -84,7 +112,34 @@ export default async function Clean({ searchParams }: { searchParams: Promise<Pa
   const before = s ? s.pre_quit : true;
   const unmarked = s ? (["weed", "vape"] as const).filter((k) => s.today[k] === null) : [];
   const openCraving = s?.craving && s.craving.passed === null ? s.craving : null;
-  const backOn = !!s && s.slipped_today && s.last_slip ? s.last_slip : null;
+  // The slip path: the form open, or a slip logged today. No why line on it.
+  const slipPath = slipOpen || !!s?.slipped_today;
+  const head = s && s.headline ? headline(s) : null;
+  const beside = s && s.headline ? answered(s.headline) : null;
+  const rewards = s?.rewards ?? [];
+  const firstPick = rewards.find((r) => r.rung === "72h");
+  const needsPick = !!s && s.quit.started && !!firstPick && !firstPick.pick;
+  const drawnAt = new Date().toISOString();
+
+  // The reward menu: three rungs, three options each, one tap to pick or
+  // swap. Near the top on the night of the last use, where he picks; below
+  // the record after that.
+  const rewardSection =
+    s && rewards.length > 0 ? (
+      <Section title="Rewards" aside={<span id="rewards">yours to book</span>}>
+        <p className="mb-1 text-[14px] leading-snug text-muted">
+          Prices are rough, marked estimated, from the day shown. 30 and 90 count confirmed clean days.
+        </p>
+        <div className="rows">
+          {rewards.map((r) => (
+            <RewardRung key={r.rung} r={r} started={s.quit.started} />
+          ))}
+        </div>
+        <p className="mt-2 flex items-center gap-2 text-[13px] leading-snug text-muted">
+          <Tier tier="self_reported" glyphOnly /> A pick is yours, kept in the ledger. Tap another any time to swap.
+        </p>
+      </Section>
+    ) : null;
 
   const next: NextAction | null = logOpen || slipOpen
     ? null
@@ -96,61 +151,77 @@ export default async function Clean({ searchParams }: { searchParams: Promise<Pa
           ? { label: `Answer ${s.open_days.length === 1 ? "the open day" : `the ${s.open_days.length} open days`}`, href: "/clean#ask" }
           : !s.quit.started
             ? { label: "When the last one is done, tap Last one done", href: "/clean#quit" }
-            : before
-              ? { label: "Day 1 starts at 4am. Hold the Action Button if a craving comes", href: "/" }
-              : unmarked.length > 0 && !s.slipped_today
-                ? { label: "Tonight: mark clean so far", href: "/clean#marks" }
-                : { label: "Hold the Action Button when a craving comes", href: "/" };
+            : s.out_list
+              ? { label: "Clear the room: the out list", href: "/clean#out" }
+              : needsPick
+                ? { label: "Pick your 72-hour reward", href: "/clean#rewards" }
+                : before
+                  ? { label: "Day 1 starts at 4am. Hold the Action Button if a craving comes", href: "/" }
+                  : unmarked.length > 0 && !s.slipped_today
+                    ? { label: "Tonight: mark clean so far", href: "/clean#marks" }
+                    : { label: "Hold the Action Button when a craving comes", href: "/" };
 
   return (
     <Screen title="Clean" subtitle={s ? `${s.day_key} · Brisbane` : "Day unknown"} next={next}>
-      <p className="display mt-1 text-[1.75rem] font-semibold leading-tight">{s?.why_line ?? "Remember your potential. God's watching."}</p>
-
       {error && <Notice kind="bad">The ledger could not be read: {error.message}</Notice>}
       {!error && !s && <Notice kind="bad">The ledger answered with nothing. Sign out and back in.</Notice>}
+      <OfflineNote drawnAt={drawnAt} />
 
-      <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-3">
-        {s && backOn ? (
-          <Num label="Slip logged" value={`Back on since ${clock(backOn.at)}`} tier="self_reported" href="/clean#slips" size="lg" />
-        ) : s && before ? (
-          s.day1 ? (
-            <Num
-              label={s.quit.started ? `Last use ${clock(s.quit.last_use_at!)}` : `Quit date ${dayText(s.day1)}`}
-              value={s.quit.started ? "Day 1 at 4am" : s.days_to_quit}
-              unit={s.quit.started ? undefined : s.days_to_quit === 1 ? "day away" : "days away"}
-              tier={s.quit.tier}
-              href="/clean#quit"
-              size="xl"
-            />
-          ) : (
-            <Num label="Quit date" value={null} tier="unmeasured" href="/clean#quit" size="xl" />
-          )
+      {/* The headline: confirmed clean days, answered N of M beside it. */}
+      <div className="mt-1 grid grid-cols-[1fr_auto] items-end gap-x-4">
+        {head ? (
+          <Num label={head.label} value={head.value} unit={head.unit} tier={head.tier} href={head.href} size="xl" />
         ) : (
-          <Num label={s?.day1 ? `Since ${dayText(s.run_start ?? s.day1)}` : "Day"} value={s?.day != null ? `Day ${s.day}` : null} tier="derived" href="/clean#ask" size="xl" />
+          <Num label="Clean days, confirmed" value={null} tier="unmeasured" href="/clean#ask" size="xl" />
         )}
-        <Num
-          label="Confirmed"
-          value={s && !before ? `${s.confirmed} of ${s.confirmable}` : null}
-          unit={s && !before ? (s.confirmable === 0 ? "nothing has ended yet" : "days") : undefined}
-          tier="self_reported"
-          href="/clean#ask"
-          size="lg"
-        />
-        <Num label="Longest run" value={s && !before ? s.longest_run : null} unit={s?.longest_run === 1 ? "day" : "days"} tier="derived" href="/clean#slips" size="lg" />
-        <Num label="Clean days confirmed" value={s && !before ? s.confirmed_total : null} tier="self_reported" href="/clean#ask" size="lg" />
-        <Num label="Cravings today" value={s ? s.cravings_today.length : null} tier="self_reported" href="/clean#cravings" size="lg" />
-        <Num
-          label="Record"
-          value={s && s.record.resolved > 0 ? `${s.record.passed} of ${s.record.resolved}` : null}
-          unit={s && s.record.resolved > 0 ? "passed" : undefined}
-          tier="self_reported"
-          href="/clean#cravings"
-          size="lg"
-        />
-        {s && s.record.logged > s.record.resolved && (
-          <Num label="Still open" value={s.record.logged - s.record.resolved} tier="self_reported" href="/clean#cravings" size="lg" />
-        )}
+        {beside ? (
+          <Num label="Answered" value={beside.value} unit={beside.unit} tier="self_reported" href="/clean#ask" size="lg" />
+        ) : null}
       </div>
+      {head?.note && <p className="mt-2 text-[15px] leading-snug text-muted">{head.note}</p>}
+      {s && !slipPath && <p className="mt-4 text-[17px] italic leading-snug text-ink">{s.why_line}</p>}
+
+      {/* The two runs, then the current run. Hidden before Day 1. */}
+      {s && !before && s.runs && (
+        <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-3">
+          <Num label="Weed" value={runText(s.runs.weed, before)} tier="derived" href="/clean#slips" size="lg" />
+          <Num label="Nicotine" value={runText(s.runs.nicotine, before)} tier="derived" href="/clean#slips" size="lg" />
+          <Num
+            label={s.run_start && s.day !== null ? `Current run, since ${dayText(s.run_start)}` : "Current run"}
+            value={s.day !== null ? `Day ${s.day}` : s.slipped_today ? "Restarts tomorrow" : null}
+            unit={s.day !== null && s.headline.open > 0 ? `${s.headline.open} unanswered` : undefined}
+            tier="derived"
+            href="/clean#ask"
+            size="md"
+          />
+          <Num label="Longest run" value={s.longest_run > 0 ? s.longest_run : null} unit={s.longest_run === 1 ? "day" : "days"} tier="derived" href="/clean#slips" size="md" />
+          <Num label="Cravings today" value={s.cravings_today.length} tier="self_reported" href="/clean#cravings" size="md" />
+          <Num
+            label="Record"
+            value={s.record.resolved > 0 ? `${s.record.passed} of ${s.record.resolved}` : null}
+            unit={s.record.resolved > 0 ? "passed" : undefined}
+            tier="self_reported"
+            href="/clean#cravings"
+            size="md"
+          />
+          {s.record.logged > s.record.resolved && (
+            <Num label="Still open" value={s.record.logged - s.record.resolved} tier="self_reported" href="/clean#cravings" size="md" />
+          )}
+        </div>
+      )}
+
+      {/* The out list: the night of the last use only. After 4am the server sends none. */}
+      {s?.out_list && (
+        <Section title="Tonight, once" aside={<span id="out">until 4am</span>}>
+          <ol className="flex flex-col gap-2">
+            {s.out_list.lines.map((line, i) => (
+              <li key={i} className="text-[17px] leading-snug text-ink">
+                {line}
+              </li>
+            ))}
+          </ol>
+        </Section>
+      )}
 
       {s && (
         <div id="quit">
@@ -176,15 +247,17 @@ export default async function Clean({ searchParams }: { searchParams: Promise<Pa
         </div>
       )}
 
+      {before && rewardSection}
+
       {logOpen && <CravingForm />}
-      {slipOpen && s && <SlipForm dayKey={s.day_key} initialSubstance={slipSubstance} day={isDay(slipDay) ? slipDay : undefined} />}
+      {slipOpen && s && <SlipForm dayKey={s.day_key} initialSubstance={slipSubstance} day={isDay(slipDay) ? slipDay : undefined} at={slipAt} />}
 
       {s && isUuid(cravingId) && !s.craving && <Notice kind="warn">That alert points at a craving the ledger does not hold.</Notice>}
       {s?.craving && <CravingCard craving={s.craving} time={clock(s.craving.occurred_at)} />}
 
       {s && s.open_days.length > 0 && (
         <Section title="Not answered" aside={<span id="ask">{s.open_days.length}</span>}>
-          <p className="mb-1 text-[14px] leading-snug text-muted">A day counts as clean once answered after it ends. Unanswered holds the count; only a slip resets it.</p>
+          <p className="mb-1 text-[14px] leading-snug text-muted">A day counts as clean once answered after it ends. An unanswered day holds the run but is not a clean day until answered.</p>
           <ul className="rows">
             {s.open_days.slice(0, 14).map((d) => (
               <AskRow key={d} day={d} dayKey={s.day_key} />
@@ -198,8 +271,9 @@ export default async function Clean({ searchParams }: { searchParams: Promise<Pa
       {s && !before && (
         <Section title="Tonight so far" aside={<span id="marks" className="text-[12px]">confirmed in the morning</span>}>
           <ul className="rows">
-            <MarkRow substance="weed" label="Weed" mark={s.today.weed as Mark} dayKey={s.day_key} slipped={s.slipped_today} />
-            <MarkRow substance="vape" label="Nicotine" mark={s.today.vape as Mark} dayKey={s.day_key} slipped={s.slipped_today} />
+            {/* Each mark hides only on its own run's slip day: a nicotine slip leaves the weed tap. */}
+            <MarkRow substance="weed" label="Weed" mark={s.today.weed as Mark} dayKey={s.day_key} slipped={s.runs?.weed?.slipped_today ?? s.slipped_today} />
+            <MarkRow substance="vape" label="Nicotine" mark={s.today.vape as Mark} dayKey={s.day_key} slipped={s.runs?.nicotine?.slipped_today ?? s.slipped_today} />
           </ul>
         </Section>
       )}
@@ -239,6 +313,8 @@ export default async function Clean({ searchParams }: { searchParams: Promise<Pa
           )}
         </Section>
       )}
+
+      {!before && rewardSection}
 
       <Legend />
     </Screen>
