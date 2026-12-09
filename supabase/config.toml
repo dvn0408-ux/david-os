@@ -433,10 +433,15 @@ verify_jwt = false
 [functions.push-send]
 verify_jwt = false
 
-# Called every minute by pg_cron through pg_net; idempotent, so it needs no caller check.
+# Called every minute by pg_cron through pg_net, which sends no sign-in token, so the
+# gateway check is off. The function itself refuses any request whose x-ops-secret
+# header does not equal ops.setting ops_secret (ops.call_function sends it); with no
+# setting it refuses everything.
 [functions.rules]
 verify_jwt = false
 
-# Called every three hours by pg_cron through pg_net (ops.call_function); idempotent by idem, so it needs no caller check.
+# Called every three hours by pg_cron through pg_net (ops.call_function). The same door
+# as rules: x-ops-secret must equal ops.setting ops_secret, and {"force": true} is
+# honoured only behind it. Idempotent by idem.
 [functions.pull-pocketsmith]
 verify_jwt = false

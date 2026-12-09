@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(42);
+select plan(52);
 
 insert into ops.device (id, name, source, key_hash, revoked_at) values
   ('00000000-0000-0000-0000-000000000001', 'test-iphone',  'iphone', repeat('a', 64), null),
@@ -126,6 +126,18 @@ select is(pg_temp.phone(pg_temp.one('alarm.stopped', '2026-12-16T07:33:00+10:00'
 select is(pg_temp.app(pg_temp.one('nrt.used', '2026-12-16T07:00:00+10:00', '{"form":"patch"}')) -> 'accepted',
           '1'::jsonb, 'nicotine replacement is its own kind, never a slip');
 
+-- A note from the Lock Screen control is valid.
+select is(pg_temp.phone(pg_temp.one('note.captured', '2026-12-16T07:12:00+10:00', '{"text":"y","via":"lock_screen"}')) -> 'accepted',
+          '1'::jsonb, 'a note captured via the Lock Screen control is accepted');
+
+-- A wrong bottle is undone by a correction line that names it.
+select is(pg_temp.app(pg_temp.one('water.corrected', '2026-12-16T07:25:00+10:00',
+            jsonb_build_object('bottles', -1, 'supersedes', (select id from ledger.event where idem = 'q-1')),
+            jsonb_build_object('supersedes', (select id from ledger.event where idem = 'q-1')))) -> 'accepted',
+          '1'::jsonb, 'a water correction from the app that names its line is accepted');
+select is(pg_temp.app(pg_temp.one('water.corrected', '2026-12-16T07:26:00+10:00', '{"bottles":1,"supersedes":"00000000-0000-0000-0000-00000000dead"}'))
+          -> 'rejected' -> 0 ->> 'reason', 'payload_does_not_match_schema', 'a correction adds no bottles: its count is negative');
+
 -- A replaced phone keeps its name
 select lives_ok($$insert into ops.device (name, source, key_hash) values ('test-revoked', 'iphone', repeat('d', 64))$$,
           'a revoked device name can be given a new key');
@@ -141,6 +153,27 @@ select throws_ok($$truncate ledger.event cascade$$, 'P0001', null, 'TRUNCATE on 
 set local role service_role;
 select throws_ok($$update ledger.event set tier = 'estimated'$$, '42501', null, 'the service role cannot update the ledger');
 reset role;
+
+-- The triggers fire in every session mode. ENABLE ORIGIN triggers are skipped
+-- when session_replication_role is replica (a restore or bulk-load tool); the
+-- ledger's are ALWAYS (the known-bad fixture: before, this delete removed every line).
+select is((select string_agg(tgenabled::text, ',' order by tgname) from pg_trigger
+            where tgrelid = 'ledger.event'::regclass and not tgisinternal), 'A,A', 'both append-only triggers are ENABLE ALWAYS');
+set local session_replication_role = replica;
+select throws_ok($$delete from ledger.event$$, 'P0001', null, 'DELETE is refused in replica mode too');
+select throws_ok($$update ledger.event set tier = 'estimated'$$, 'P0001', null, 'UPDATE is refused in replica mode too');
+set local session_replication_role = origin;
+
+-- Rejected items are kept 90 days, like the raw bodies they came from.
+insert into ledger.raw_ingest (device_id, received_at, body) values
+  ('00000000-0000-0000-0000-000000000001', now() - interval '91 days', '{"events":[]}');
+insert into ops.ingest_error (device_id, received_at, reason, item) values
+  ('00000000-0000-0000-0000-000000000001', now() - interval '91 days', 'test_old', '{"kind":"note.captured"}'),
+  ('00000000-0000-0000-0000-000000000001', now() - interval '89 days', 'test_recent', '{"kind":"note.captured"}');
+select is(ops.prune_ingest(), '{"raw_ingest": 1, "ingest_error": 1}'::jsonb, 'the retention run removes one old body and one old rejected item');
+select is((select count(*) from ops.ingest_error where reason = 'test_old'), 0::bigint, 'a rejected item older than 90 days is gone');
+select is((select count(*) from ops.ingest_error where reason = 'test_recent'), 1::bigint, 'one inside 90 days is kept');
+select is((select command from cron.job where jobname = 'raw-ingest-retention'), 'select ops.prune_ingest()', 'the nightly retention job runs both deletes');
 
 set local role anon;
 select throws_ok($$select count(*) from ledger.event$$, '42501', null, 'the public key can read nothing');

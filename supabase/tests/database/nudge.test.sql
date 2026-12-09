@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(115);
+select plan(131);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values ('00000000-0000-0000-0000-00000000d0d0', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
@@ -118,7 +118,8 @@ update nudge.rule set enabled = true where key = 'N6';
 -- The craving reply.
 select pg_temp.phone('craving.logged', '2026-12-18T20:00:00+10:00', '{"need":"calm","intensity":3}') as fresh \gset
 select is(ledger.reply(:'fresh', '2026-12-18T20:00:20+10:00') ->> 'title', 'Remember your potential. God''s watching.', 'the reply leads with his why line');
-select alike(ledger.reply(:'fresh', '2026-12-18T20:00:20+10:00') ->> 'body', 'Calm: a walk%', 'the reply lists the replacements for the need');
+select alike(ledger.reply(:'fresh', '2026-12-18T20:00:20+10:00') ->> 'body', 'A walk, music, a shower, two minutes of slow breathing, prayer.%',
+             'the reply lists the replacements for the need, word for word as DOS Craving shows them');
 select alike(ledger.reply(:'fresh', '2026-12-18T20:00:20+10:00') ->> 'body', '%2 of 2 passed.%', 'the reply carries his record');
 select pg_temp.phone('craving.resolved', '2026-12-16T20:30:00+10:00', jsonb_build_object('craving_id', :'id', 'passed', false));
 select alike(ledger.reply(:'fresh', '2026-12-18T20:00:20+10:00') ->> 'body', '%1 of 2 passed.%', 'a second verdict on a craving replaces the first in the record');
@@ -139,16 +140,21 @@ select is(app.record('clean.status', '{"substance":"weed","clean":true}', now(),
 select is(app.record('clean.status', '{"substance":"weed"}') -> 'rejected' -> 0 ->> 'reason', 'payload_does_not_match_schema', 'a bad payload is rejected, not stored');
 select is(app.record('clean.status', '{"substance":"vape","clean":true}') -> 'accepted', '1'::jsonb, 'the second substance is written');
 select is(app.clean_summary() -> 'today', '{"weed": true, "vape": true}'::jsonb, 'the Clean summary shows today''s marks');
-select is(app.clean_summary() -> 'days_clean', '1'::jsonb, 'one day with both substances clean is a streak of one');
+select is(app.clean_summary() -> 'confirmed_total', '0'::jsonb,
+          'marks made today are "clean so far": a day is confirmed only by an answer after it ends (CLEAN_MODEL 3; it counted today as a streak of one)');
 -- Yesterday clean too: a streak of two. The day before, only weed: the run stops.
 select app.record('clean.status', jsonb_build_object('substance', 'weed', 'clean', true,
          'date', to_char((now() at time zone 'Australia/Brisbane') - interval '28 hours', 'YYYY-MM-DD')));
 select app.record('clean.status', jsonb_build_object('substance', 'vape', 'clean', true,
          'date', to_char((now() at time zone 'Australia/Brisbane') - interval '28 hours', 'YYYY-MM-DD')));
 select app.record('clean.status', '{"substance":"weed","clean":true}', now() - interval '2 days');
-select is(app.clean_summary() -> 'days_clean', '2'::jsonb, 'a mark names its day; a day with one substance unmarked ends the streak');
+select is(app.clean_summary() -> 'confirmed_total',
+          (select case when (s ->> 'day_key')::date - 1 >= (s ->> 'day1')::date then '1' else '0' end::jsonb from (select app.clean_summary() as s) x),
+          'a mark names its day: yesterday answered this morning confirms yesterday from Day 1 on; a weed mark made during its own day confirms nothing');
 select app.record('clean.status', '{"substance":"weed","clean":false}', now() + interval '1 second');
-select is(app.clean_summary() -> 'days_clean', '0'::jsonb, 'a slip today ends the run today, not at 4am');
+select is(app.clean_summary() -> 'slipped_today',
+          (select to_jsonb(not (s ->> 'pre_quit')::boolean) from (select app.clean_summary() as s) x),
+          'a slipped mark today makes today a slip day at once, not at 4am (before Day 1 nothing counts)');
 select is(app.clean_summary() -> 'today' -> 'weed', 'false'::jsonb, 'the latest mark of the day decides');
 select is(app.clean_summary() -> 'record' -> 'logged', '6'::jsonb, 'the Clean summary counts every craving logged');
 select is(app.clean_summary(:'id') -> 'craving' -> 'passed', 'false'::jsonb, 'the Clean summary answers for the craving an alert points at, with its latest verdict');
@@ -284,25 +290,52 @@ select is(pg_temp.sent('N9'), 2::bigint, 'groceries do not fire N9');
 select pg_temp.phone('pay.tapped', '2027-01-15T11:00:00+10:00', '{"merchant":"TSG Jindalee","amount":"$30.00","card":"NAB"}');
 select pg_temp.tick('2027-01-15T11:20:00+10:00');
 select is(pg_temp.sent('N9'), 2::bigint, 'a vaping purchase first seen after 10 minutes is not nudged late');
+-- Known-bad for the substring match: a smokehouse is dinner, not a slip.
+select pg_temp.phone('pay.tapped', '2027-01-15T19:00:00+10:00', '{"merchant":"SMOKEHOUSE BBQ BRISBANE","amount":"$48.00","card":"NAB"}');
+select pg_temp.tick('2027-01-15T19:03:00+10:00');
+select is(pg_temp.sent('N9'), 2::bigint, 'a tap at a smokehouse restaurant does not fire N9');
 
--- N14: a feed silent past its gap. The heartbeat expects 26 hours.
+-- N13 and the clean tap. Both marks for the day in at 8:30pm: N13 stays
+-- quiet (the Clean screen is the evening path in the quit week).
+select pg_temp.phone('clean.status', '2027-01-16T20:30:00+10:00', '{"substance":"weed","clean":true,"date":"2027-01-16"}');
+select pg_temp.phone('clean.status', '2027-01-16T20:30:05+10:00', '{"substance":"vape","clean":true,"date":"2027-01-16"}');
+select pg_temp.tick('2027-01-16T21:01:00+10:00');
+select is(pg_temp.sent('N13', '2027-01-16 21:00'), 0::bigint, 'N13 stays quiet when both clean marks for the day are in (known-bad for the check-in-only test)');
+-- One mark of two is not the evening tap.
+select pg_temp.phone('clean.status', '2027-01-17T20:30:00+10:00', '{"substance":"weed","clean":true,"date":"2027-01-17"}');
+select pg_temp.tick('2027-01-17T21:01:00+10:00');
+select is(pg_temp.sent('N13', '2027-01-17 21:00'), 1::bigint, 'one mark of two does not silence N13');
+-- This morning's marks name yesterday, so they do not silence tonight.
+select pg_temp.phone('clean.status', '2027-01-18T07:40:00+10:00', '{"substance":"weed","clean":true,"date":"2027-01-17"}');
+select pg_temp.phone('clean.status', '2027-01-18T07:40:05+10:00', '{"substance":"vape","clean":true,"date":"2027-01-17"}');
+select pg_temp.tick('2027-01-18T21:01:00+10:00');
+select is(pg_temp.sent('N13', '2027-01-18 21:00'), 1::bigint, 'marks for yesterday made this morning do not silence tonight''s N13');
+
+-- N14: a feed silent past its gap. The charger expects a dock every 26 hours.
+-- The heartbeat and the step count come from shortcuts run by hand, and
+-- silence from Instagram and TikTok is the point: none of the three has a gap.
+select pg_temp.phone('charger.connected', '2027-01-20T08:00:00+10:00');
 select pg_temp.phone('heartbeat', '2027-01-20T08:00:00+10:00', '{"battery":70}');
+select pg_temp.phone('health.steps', '2027-01-20T08:00:00+10:00', '{"date":"2027-01-20","steps":4200}');
 select pg_temp.tick('2027-01-21T09:00:00+10:00');
-select is(pg_temp.sent('N14', '% heartbeat'), 0::bigint, 'N14 is quiet inside the gap');
+select is(pg_temp.sent('N14', '2027-01-21 charger.connected'), 0::bigint, 'N14 is quiet inside the gap');
 select pg_temp.tick('2027-01-21T10:30:00+10:00');
-select is(pg_temp.sent('N14', '2027-01-21 heartbeat'), 1::bigint, 'N14 fires when the heartbeat is silent past 26 hours');
-select alike((select body from nudge.sent where slot = '2027-01-21 heartbeat'), 'No heartbeat for 26 hours.%', 'N14 names the kind and the hours');
+select is(pg_temp.sent('N14', '2027-01-21 charger.connected'), 1::bigint, 'N14 fires when the charger is silent past 26 hours');
+select alike((select body from nudge.sent where slot = '2027-01-21 charger.connected'), 'No charger events for 26 hours.%', 'N14 names the kind and the hours');
 select pg_temp.tick('2027-01-21T10:31:00+10:00');
-select is(pg_temp.sent('N14', '2027-01-21 heartbeat'), 1::bigint, 'N14 fires once per kind per day');
-select pg_temp.phone('heartbeat', '2027-01-21T11:00:00+10:00', '{"battery":71}');
+select is(pg_temp.sent('N14', '2027-01-21 charger.connected'), 1::bigint, 'N14 fires once per kind per day');
+select pg_temp.phone('charger.connected', '2027-01-21T11:00:00+10:00');
 select pg_temp.tick('2027-01-21T11:01:00+10:00');
-select is(pg_temp.acted('N14', '2027-01-21 heartbeat'), timestamptz '2027-01-21T11:00:00+10:00', 'N14 is acted on when the kind reports again');
-select is(pg_temp.sent('N14', '% health.steps'), 0::bigint, 'a kind that has never reported does not fire N14');
+select is(pg_temp.acted('N14', '2027-01-21 charger.connected'), timestamptz '2027-01-21T11:00:00+10:00', 'N14 is acted on when the kind reports again');
+select is(pg_temp.sent('N14', '% txn.synced'), 0::bigint, 'a kind that has never reported does not fire N14');
 select is(pg_temp.sent('N14', '% water.logged'), 0::bigint, 'a kind with no expected gap does not fire N14');
 select pg_temp.tick('2027-01-22T23:00:00+10:00');
-select is(pg_temp.sent('N14', '2027-01-22 heartbeat'), 0::bigint, 'N14 keeps quiet hours');
+select is(pg_temp.sent('N14', '2027-01-22 charger.connected'), 0::bigint, 'N14 keeps quiet hours');
 select pg_temp.tick('2027-01-23T08:00:00+10:00');
-select is(pg_temp.sent('N14', '2027-01-23 heartbeat'), 1::bigint, 'N14 fires once quiet hours end');
+select is(pg_temp.sent('N14', '2027-01-23 charger.connected'), 1::bigint, 'N14 fires once quiet hours end');
+select is(pg_temp.sent('N14', '% heartbeat'), 0::bigint, 'a heartbeat silent for three days does not fire N14 (known-bad for the 26-hour gap)');
+select is(pg_temp.sent('N14', '% health.steps'), 0::bigint, 'a step count silent for three days does not fire N14');
+select is(pg_temp.sent('N14', '% app.opened'), 0::bigint, 'eleven days off Instagram and TikTok never fire N14 (known-bad for the 3-day gap)');
 
 -- The attention budget: 8 a day, not counting N2, N6 and N9.
 insert into nudge.sent (rule_key, title, body, url, subscription_id, slot, sent_at)
@@ -316,7 +349,7 @@ insert into nudge.sent (rule_key, title, body, url, subscription_id, slot, sent_
 select 'N14', 'x', 'x', '/setup', '00000000-0000-0000-0000-0000000000a1', '2027-02-02 k' || i, '2027-02-02T10:00:00+10:00' from generate_series(1, 6) i;
 select pg_temp.tick('2027-02-02T21:01:00+10:00');
 select is(pg_temp.sent('N13', '2027-02-02 21:00'), 1::bigint, 'with two sends left N13 still fires');
-select is(pg_temp.sent('N14', '2027-02-02 heartbeat'), 0::bigint, 'N14 leaves the last two sends for the dock alert');
+select is(pg_temp.sent('N14', '2027-02-02 charger.connected'), 0::bigint, 'N14 leaves the last two sends for the dock alert');
 
 -- The known-bad fixture for each new rule: switched off, it must not fire.
 update nudge.rule set enabled = false where key in ('N2', 'N3', 'N7', 'N9', 'N13', 'N14');
@@ -337,6 +370,54 @@ select pg_temp.tick('2027-02-11T21:01:00+10:00');
 select is(pg_temp.sent('N13', '2027-02-11 21:00'), 0::bigint, 'a disabled N13 does not fire');
 select is(pg_temp.sent('N14', '2027-02-11 %'), 0::bigint, 'a disabled N14 does not fire');
 update nudge.rule set enabled = true where key in ('N2', 'N3', 'N7', 'N9', 'N13', 'N14');
+
+-- ---------------------------------------------------------------------------
+-- The fourth fix pass. Fixtures live in March 2027.
+
+-- N14 and the alarm: a sleep-in is behaviour. Alarm Tuesday 2 March 7:30,
+-- none on Wednesday.
+select pg_temp.phone('alarm.stopped', '2027-03-02T07:30:00+10:00', '{"label":"Wake"}');
+select pg_temp.tick('2027-03-03T20:00:00+10:00');
+select is(pg_temp.sent('N14', '2027-03-03 alarm.stopped'), 0::bigint, 'one sleep-in does not fire N14 (known-bad for the 26-hour gap)');
+select pg_temp.tick('2027-03-04T10:00:00+10:00');
+select is(pg_temp.sent('N14', '2027-03-04 alarm.stopped'), 1::bigint, 'two weekday mornings without an alarm stop fire N14');
+select alike((select body from nudge.sent where slot = '2027-03-04 alarm.stopped'), 'No alarm events for 50 hours.%', 'N14 says the real silence');
+-- Alarm Friday 5 March, none on the weekend.
+select pg_temp.phone('alarm.stopped', '2027-03-05T07:30:00+10:00', '{"label":"Wake"}');
+select pg_temp.tick('2027-03-07T12:00:00+10:00');
+select is(pg_temp.sent('N14', '2027-03-07 alarm.stopped'), 0::bigint, 'a weekend without an alarm does not fire N14 (known-bad for a gap without rest days)');
+select pg_temp.tick('2027-03-08T09:00:00+10:00');
+select is(pg_temp.sent('N14', '2027-03-08 alarm.stopped'), 0::bigint, 'nor does Monday morning after it');
+
+-- N7 counts sessions as Today does. Monday 15 March: a pause re-fire
+-- (open, close 5 s later, the shortcut's own re-fire 9 s after the open,
+-- close at 20:10) is one session, and a re-open at 20:30 is the second.
+select pg_temp.phone('app.opened', '2027-03-15T20:00:00+10:00', '{"app":"instagram"}');
+select pg_temp.phone('app.closed', '2027-03-15T20:00:05+10:00', '{"app":"instagram"}');
+select pg_temp.phone('app.opened', '2027-03-15T20:00:09+10:00', '{"app":"instagram"}');
+select pg_temp.phone('app.closed', '2027-03-15T20:10:00+10:00', '{"app":"instagram"}');
+select pg_temp.phone('app.opened', '2027-03-15T20:30:00+10:00', '{"app":"instagram"}');
+select pg_temp.phone('app.closed', '2027-03-15T20:35:00+10:00', '{"app":"instagram"}');
+select is((select count(*) || '/' || sum(minutes) from nudge.app_sessions('2027-03-15', '2027-03-15T20:40:00+10:00')), '2/15.0',
+          'a pause re-fire continues its session: 2 sessions, 15 minutes (known-bad: the old helper gave 3)');
+select is((select count(*) || '/' || sum(minutes) from nudge.app_sessions('2027-03-15', '2027-03-15T20:40:00+10:00')),
+          (select count(*) || '/' || sum(minutes) || '.0' from app._app_sessions('2027-03-15', '2027-03-15T20:40:00+10:00') where app in ('instagram', 'tiktok')),
+          'N7''s sessions are Today''s sessions');
+-- A re-fire after N7 is not a new session. Tuesday 16 March: TikTok 8:00 to
+-- 8:30, Instagram from 9:00; N7 fires at 9:16 (46 minutes). The 9:20 pause
+-- and its re-fire continue the 9:00 session to 9:30, so no session started
+-- after the alert and N7 is acted on at the day's end.
+select pg_temp.phone('app.opened', '2027-03-16T08:00:00+10:00', '{"app":"tiktok"}');
+select pg_temp.phone('app.closed', '2027-03-16T08:30:00+10:00', '{"app":"tiktok"}');
+select pg_temp.phone('app.opened', '2027-03-16T09:00:00+10:00', '{"app":"instagram"}');
+select pg_temp.tick('2027-03-16T09:16:00+10:00');
+select is(pg_temp.sent('N7', '2027-03-16 45'), 1::bigint, 'N7 fires at 46 minutes');
+select pg_temp.phone('app.closed', '2027-03-16T09:20:00+10:00', '{"app":"instagram"}');
+select pg_temp.phone('app.opened', '2027-03-16T09:20:09+10:00', '{"app":"instagram"}');
+select pg_temp.phone('app.closed', '2027-03-16T09:30:00+10:00', '{"app":"instagram"}');
+select pg_temp.tick('2027-03-17T04:01:00+10:00');
+select is(pg_temp.acted('N7', '2027-03-16 45'), timestamptz '2027-03-17T04:00:00+10:00',
+          'a pause re-fire after the alert is not a new session; N7 is acted on (known-bad: the old helper saw a 10-minute session)');
 
 select * from finish();
 rollback;

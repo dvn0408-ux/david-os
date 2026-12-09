@@ -6,7 +6,8 @@
 
 import { Legend, Row, Rows, Screen, Section, clock, dayText } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { SetupClient, buildSteps, type SetupStatus } from "./SetupClient";
+import { SetupClient } from "./SetupClient";
+import { buildSteps, type SetupStatus } from "./steps";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Setup" };

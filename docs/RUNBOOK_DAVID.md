@@ -211,7 +211,7 @@ If none arrives: **Settings > Notifications**, find **David OS**, turn **Allow N
 
 ### 4.3 Add the shortcuts
 
-The shortcuts are built and signed on the Mac, added there, and the Shortcuts library carries them to the iPhone on its own. Nothing is typed on the phone. The first seven went on 8 December. The pack now has eighteen: Log, Flush, Ping, Craving, Docked, Undocked, Wake, Instagram Opened, Instagram Closed, TikTok Opened, TikTok Closed, Tap, Bank, Note, Water, Morning, Evening, Steps, plus Config.
+The shortcuts are built and signed on the Mac, added there, and the Shortcuts library carries them to the iPhone on its own. Nothing is typed on the phone. The first seven went on 8 December. The pack now has twenty-one: Log, Flush, Ping, Craving, Docked, Undocked, Wake, Instagram Opened, Instagram Closed, TikTok Opened, TikTok Closed, Tap, Bank NAB, Bank ubank, Bank CommBank, Bank Up, Note, Water, Morning, Evening, Steps, plus Config. The single DOS Bank of 8 December is gone: one bank shortcut per bank app, so every alert carries its bank.
 
 1. On the Mac, screen unlocked, in your own Terminal tab, paste this and press Return:
 
@@ -221,7 +221,7 @@ scripts/build-pack.sh
 
    If it answers `no such file or directory`, the tab is not in the project folder. Paste `cd ~/Developer/david-os`, press Return, then paste the command again. Every command in this runbook is typed from that folder.
 
-   It adds only the shortcuts not yet in the library, one after another, and ends with "Added 12" (or "Added n of 12" with the names still missing). Most of the time Shortcuts adds them on its own; if a window with **Add Shortcut** appears, click it. `scripts/build-pack.sh --list` shows which are in and which are not.
+   It adds only the shortcuts the library lacks. When every one is already there it answers "already in the library, not reopened: …" and then "nothing to add": that is the right answer, nothing is wrong. When some were missing it ends with "Added n:" and their names (or "Added n of m" with the ones still missing). Most of the time Shortcuts adds them on its own; if a window with **Add Shortcut** appears, click it. `scripts/build-pack.sh --list` shows which are in and which are not.
 2. Then paste this and press Return. It makes the phone's key, builds **DOS Config** with the key inside, and adds it. The key is never shown, copied or typed anywhere. Done 8 December; only for a new phone.
 
 ```
@@ -231,11 +231,11 @@ scripts/new-device.sh make iphone-17-pro
    If the phone is ever lost or replaced, `scripts/new-device.sh revoke iphone-17-pro` stops that key.
 3. **Replacing a shortcut, and bringing back one you deleted.** Shortcuts has no "replace": adding a shortcut that already exists makes a second copy, and then nothing works. So:
    1. Delete the old tile on the Mac: open **Shortcuts**, right-click the tile, **Delete**, **Delete**. If you deleted it on the phone instead, wait a minute for the Mac to follow, then check the tile is gone on the Mac too. Claude Code cannot delete tiles; that step is yours.
-   2. In the Terminal tab: `scripts/build-pack.sh "DOS Craving"` with the name. If the Mac's library still lists it, the script stops and says so rather than making the copy; wait, or delete the tile, and run it again.
-   3. Deleting a shortcut also clears what pointed at it. After **DOS Craving** comes back, redo 4.4 step 1 (the Action Button). After DOS Note or DOS Water, redo the Back Tap in 4.4 and 4.6. An automation that ran the deleted shortcut shows a blank "Run" row: open it and pick the shortcut again.
+   2. In the Terminal tab: `scripts/build-pack.sh "DOS Craving"` with the name, or `scripts/build-pack.sh` alone to add every one that is missing. If the Mac's library still lists a named one, the script stops and says so rather than making the copy; wait, or delete the tile, and run it again.
+   3. Deleting a shortcut also clears what pointed at it. After **DOS Craving** comes back, redo 4.4 step 1 (the Action Button). After **DOS Note**, redo 4.4 step 2 (the left Lock Screen control); after **DOS Water**, 4.6 step 1 (the right one). An automation that ran the deleted shortcut still shows its name in the "Run" row but runs nothing: it says "No such file or directory". Pick the shortcut again in every automation that runs it: 4.8 lists them.
 4. On the iPhone, open **Shortcuts**. Within a minute the **DOS** shortcuts are there. If they are not after five minutes: Files app > iCloud Drive > **David OS**, tap each file, **Add Shortcut**. DOS Config travels only through the library, so tell Claude Code if that one is missing.
-5. Tap **DOS Config** once. The first run asks permission for the DavidOS folder, for running DOS Log and DOS Flush, and for the server: **Always Allow** on each, never Don't Allow. It says "Phone connected". Once per run it may also ask "Allow DOS Flush to delete 1 file": that is the queue being cleared after the server accepted the lines. Tap **Delete**, or **Always Allow** if offered.
-6. Open David OS from its icon, **Setup**. Step 4, "The phone is logging", is green with the time of the heartbeat.
+5. Tap **DOS Config** once. The first run asks permission for the DavidOS folder, for running DOS Log and DOS Flush, and for the server: **Always Allow** on each, never Don't Allow. It says "Phone connected". DOS Flush may also ask "Allow DOS Flush to delete 1 file" (the queue, cleared after the server accepted it) and, now and then, to save one (the queue keeping a line that arrived while it was sending): **Delete** or **Save**, or **Always Allow** if offered.
+6. Open David OS from its icon, **Setup**. Step 4, "The phone is logging", is green with the time of the heartbeat. DOS Morning sends one every morning too.
 7. **The automations are made by hand, once each.** A shortcut file cannot carry an automation (checked 8 December against the system's own definitions: the second half of bet 4 fails). The flow that worked on 9 December, for every row below: **Shortcuts > Automation** (bottom tab) **> +** (bottom centre); in the "Describe a shortcut" box type the sentence, tap return; a card appears; tap **Edit** (top right) and check the two rows; tap the blue **⌄** on the first row: **Automation** on, **Notify** off, **Confirm Before Run** off; tap **<**. If the box answers that it cannot do that, tap **+** again and pick the trigger from the list instead (the trigger's name is in brackets), then **Run Immediately**, **Next**, **Run Shortcut**, pick the name, **Done**. The first time each one runs, the phone may ask "Allow DOS … to run?": **Always Allow**.
 
    | # | Type this sentence | Rows after Edit | Proof on Setup |
@@ -243,19 +243,19 @@ scripts/new-device.sh make iphone-17-pro
    | 1 | `When my iPhone is connected to the charger, run the shortcut DOS Docked immediately` | When power Connects; Run DOS Docked | Charger automations: proven 9 December, 8:02am |
    | 2 | `When my iPhone is disconnected from the charger, run the shortcut DOS Undocked immediately` | When power Disconnects; Run DOS Undocked | same row |
    | 3 | `When my alarm is stopped, run the shortcut DOS Wake immediately` (trigger: Alarm, Is Stopped, your wake-up alarm or Any) | When Alarm Is Stopped; Run DOS Wake | "DOS Wake" turns green the first morning, with the time |
-   | 4 | `When Instagram is opened, run the shortcut DOS Instagram Opened immediately` (trigger: App, Is Opened) | When Instagram Is Opened; Run DOS Instagram Opened | "App automations" green after one open |
+   | 4 | `When Instagram is opened, run the shortcut DOS Instagram Opened immediately` (trigger: App, Is Opened) | When Instagram Is Opened; Run DOS Instagram Opened | "Instagram and TikTok automations" green once both apps have opened |
    | 5 | `When Instagram is closed, run the shortcut DOS Instagram Closed immediately` (App, Is Closed) | When Instagram Is Closed; Run DOS Instagram Closed | same row; minutes appear on Today |
    | 6 | `When TikTok is opened, run the shortcut DOS TikTok Opened immediately` | When TikTok Is Opened; Run DOS TikTok Opened | same row |
    | 7 | `When TikTok is closed, run the shortcut DOS TikTok Closed immediately` | When TikTok Is Closed; Run DOS TikTok Closed | same row |
-   | 8 | `When I make a transaction with any card in Wallet, run the shortcut DOS Tap immediately` (trigger: Transaction, Any Card) | When Transaction with Any Card; Run DOS Tap | "DOS Tap" green after the first tap payment |
-   | 9 | `When I get a notification from NAB, run the shortcut DOS Bank immediately` (trigger: Notifications, the NAB app) | When NAB sends a notification; Run DOS Bank | "DOS Bank" green after the first alert |
-   | 10 | the same sentence for **ubank**, then **CommBank**, then **Up** | one automation per bank app | same row |
+   | 8 | `When I make a transaction with any card in Wallet, run the shortcut DOS Tap immediately` (trigger: Transaction, Any Card) | When Transaction with Any Card; Run DOS Tap | "DOS Tap (Apple Pay)" green after the first tap payment |
+   | 9 | `When I get a notification from NAB, run the shortcut DOS Bank NAB immediately` (trigger: Notifications, the NAB app) | When NAB sends a notification; Run DOS Bank NAB | "DOS Bank (bank alerts)" green after the first alert |
+   | 10 | the same sentence for **ubank** with **DOS Bank ubank**, then **CommBank** with **DOS Bank CommBank**, then **Up** with **DOS Bank Up** | one automation per bank app, each running its own bank's shortcut | same row |
 
-   Row 8 and rows 9 and 10 are the two the system has not yet seen on a phone (VERIFY): that the Transaction trigger hands DOS Tap the merchant, and that the Notifications trigger exists on iOS 27 and gives DOS Bank the alert's text. If either sentence is refused and the trigger is not in the list, say so to Claude Code; nothing else depends on them. Rows 9 and 10 need the purchase alerts turned on in each bank app (5.3). Never add a notification automation for Messages, Mail, WhatsApp or any social app: bank apps only.
+   Row 8 and rows 9 and 10 have not yet run on a phone (VERIFY). Row 8: that the Transaction trigger hands DOS Tap the transaction itself, so the merchant, the amount and the card come through: after the first tap payment, Money shows the purchase with its amount and merchant; if Feeds lists it as unreadable instead, tell Claude Code. Rows 9 and 10: that the Notifications trigger exists on iOS 27 and gives the shortcut the alert's text. An automation that hands over nothing logs nothing and shows "Tap arrived empty." or "Bank alert arrived empty.": tell Claude Code. If either sentence is refused and the trigger is not in the list, say so to Claude Code; nothing else depends on them. Rows 9 and 10 need the purchase alerts turned on in each bank app (5.3). No Westpac automation: its card is closing. Never add a notification automation for Messages, Mail, WhatsApp or any social app: bank apps only.
 
-8. **Back Tap** is set in Settings, not Shortcuts: 4.4 step 2 (double, DOS Note) and 4.6 step 1 (triple, DOS Water).
+8. **Back Tap is off.** On 9 December a double tap through the case ran DOS Water instead of DOS Note and logged a bottle by mistake, so the two Lock Screen controls replace it (4.4 step 2 and 4.6). **Settings > Accessibility > Touch > Back Tap**: **Double Tap** None, **Triple Tap** None.
 
-9. **First-run permissions.** DOS Note, DOS Morning and DOS Evening ask to use speech recognition the first time: **OK**. DOS Steps asks for Health: **Turn On All** (or Steps at least), then **Allow**. If DOS Steps shows nothing and Setup stays grey, open DOS Steps in Shortcuts and check the first action reads **Find Health Samples where Start Date is today**; if the filter row is blank, tap **Add Filter**, pick **Start Date**, **is today**, **Done**. Every shortcut asks once for DOS Log: **Always Allow**.
+9. **First-run permissions.** DOS Note, DOS Morning and DOS Evening ask to use speech recognition the first time: **OK**. DOS Steps (it also runs at the end of DOS Morning) asks for Health: **Turn On All** (or Steps at least), then **Allow**. If it shows "No steps from Health", Shortcuts may not read Steps: Health app > your picture (top right) > **Apps** > **Shortcuts** > turn **Steps** on (the path is VERIFY on iOS 27), then tap DOS Steps again. Nothing is logged until Health gives a number: no zero stands in for an unread count. The hand fix of the filter from 9 December is not needed after the rebuild: the first action reads **Find Health Samples where Start Date is today**, the second **Calculate Statistics: Sum of Health Samples**. Every shortcut asks once for DOS Log: **Always Allow**.
 
 **The craving test (the Action Button).** After 4.4 step 1:
 
@@ -266,14 +266,14 @@ scripts/new-device.sh make iphone-17-pro
 
 The first run asks permission to run DOS Log and to start a timer: **Always Allow**.
 
-**The offline test (bet 1). Passed 8 December, 9:58pm.** Aeroplane Mode on. Tap **DOS Ping** twice; each shows "could not connect" or "offline", because the lines are queued, not lost. Aeroplane Mode off, tap DOS Ping once more: it shows "Reply:" and the three lines land in one batch with their true times. Setup's "Check again" shows the count.
+**The offline test (bet 1). Passed 8 December, 9:58pm.** Aeroplane Mode on. Tap **DOS Ping** twice; each shows "could not connect" or "offline", because the lines are queued, not lost. Aeroplane Mode off, tap DOS Ping once more: it shows "Reply:" and the three lines land in one batch with their true times. Setup's "Check again" shows the count. Run it again after the 9 December rebuild (4.7): DOS Flush now takes out of the queue only what the server accepted.
 
 ### 4.4 Buttons
 
 1. **Settings**, pull the list down and type **Action** in the search box, tap **Action Button**. Swipe the picture left until the name reads **Shortcut**, tap **Choose a Shortcut…**, type **DOS**, pick **DOS Craving**. The text under the picture reads **DOS Craving**. Done 9 December; redo it after DOS Craving is re-added (4.3 step 3).
-2. **Settings > Accessibility > Touch > Back Tap > Double Tap**. Scroll to the shortcuts and pick **DOS Note**.
+2. **The left Lock Screen control runs DOS Note.** Touch and hold the Lock Screen until it zooms out, tap **Customise**, then the Lock Screen. Tap **−** on the left control to take the torch off, tap the **+** where it was, search **Shortcut**, tap **Shortcut**, then **Choose** and pick **DOS Note**. Tap **Done**. Set 9 December, 9:27am; redo it after DOS Note is re-added (4.3 step 3). The labels may read slightly differently on iOS 27 (VERIFY).
 
-You should see: holding the Action Button opens the craving menu. Tapping the back of the phone twice starts listening; say a sentence, pause, and a banner "Noted." repeats it. The sentence is in the Inbox.
+You should see: holding the Action Button opens the craving menu. Holding the left Lock Screen control starts listening; say a sentence, pause, and a banner "Noted." repeats it. The sentence is in the Inbox, and Setup "DOS Note (Lock Screen control)" is green. If it hears nothing: "Nothing heard." and nothing is logged.
 
 ### 4.5 Places
 
@@ -281,37 +281,114 @@ Later slice. The arrive and leave shortcuts are not in the pack yet; nothing to 
 
 ### 4.6 The water bottle
 
-Decided 8 December: no NFC stickers. A bottle is logged by tapping the back of the phone three times.
+Decided 8 December: no NFC stickers. Since 9 December a bottle is logged by holding the right Lock Screen control (Back Tap misfired through the case, 4.3 step 8).
 
-1. **Settings > Accessibility > Touch > Back Tap > Triple Tap**. Scroll to the shortcuts and pick **DOS Water**. (Double Tap is DOS Note, from 4.4.)
+1. The same flow as 4.4 step 2, on the right control (the camera, by default): **Shortcut**, **Choose**, **DOS Water**, **Done**. Set 9 December, 9:27am; redo it only if DOS Water is ever re-added.
 2. Second path, hands free: "Hey Siri, DOS Water" runs the same shortcut (Siri runs a shortcut by its name).
 
-You should see: three taps on the back of the phone, a short buzz at once, then a banner with the day's count, and a bottle on Today.
+You should see: a short buzz at once, then a banner "Bottle logged. Counted on Today." (the server sends no water card, so this is the phone's own banner), and the bottle on Today. If the buzz comes and no banner follows, tell Claude Code: the empty reply is being read as a card (VERIFY). One long hold can run the shortcut twice; the server counts one bottle per 60 seconds, so it is still one bottle. Two real bottles inside a minute also count once: leave a minute between them.
 
 If you have an NFC card lying around (a transit card, an old hotel or building key card), Claude Code can try it as a third path later. Nothing to buy.
 
-### 4.7 Tonight's 15-minute batch
+### 4.7 The 9 December rebuild (20 minutes)
 
-In this order. Claude Code watches Setup and the ledger while you go; each line names the evidence, so neither of us has to take the other's word.
+Shortcuts has no "replace" (4.3 step 3). A changed shortcut is deleted on the Mac, added again by the script, then picked again everywhere that runs it. The re-added one is a new copy: the Action Button, a Lock Screen control or an automation that ran the old one still shows its name but runs nothing ("No such file or directory", 4.8).
+
+| | Shortcuts |
+| --- | --- |
+| Changed: delete, then add again | DOS Flush, DOS Craving, DOS Instagram Opened, DOS TikTok Opened, DOS Tap, DOS Note, DOS Morning, DOS Steps |
+| Gone: delete | DOS Bank (one shortcut per bank replaces it) |
+| New: the script adds them | DOS Bank NAB, DOS Bank ubank, DOS Bank CommBank, DOS Bank Up |
+| Unchanged: leave alone | DOS Log, DOS Ping, DOS Docked, DOS Undocked, DOS Wake, DOS Instagram Closed, DOS TikTok Closed, DOS Water, DOS Evening, DOS Config |
+
+Shortcuts that run other shortcuts (DOS Log, DOS Flush, DOS Steps) find them by name, so nothing inside the pack needs re-picking. Claude Code watches Setup and the ledger while you go; each step names the evidence, so neither of us has to take the other's word.
+
+**On the Mac, screen unlocked (5 minutes)**
+
+1. Open **Shortcuts**. For each of these nine tiles: right-click it, **Delete**, then **Delete** again when it asks. DOS Flush, DOS Craving, DOS Instagram Opened, DOS TikTok Opened, DOS Tap, DOS Note, DOS Morning, DOS Steps, DOS Bank.
+
+   You should see: the nine tiles gone, the other DOS tiles still there. If you deleted one that is not on the list, carry on: step 2 adds it back, and 4.8 says what to pick again for it.
+2. In the Terminal tab that is in the project folder (4.3 step 1), paste this and press Return:
+
+```
+scripts/build-pack.sh
+```
+
+   You should see: "already in the library, not reopened:" with the unchanged ones (that is right), twelve "signed:" lines, then "Added 12:" with the eight you deleted and DOS Bank NAB, ubank, CommBank and Up, and "The phone has them within a minute."
+
+   If you see something else:
+   - "nothing to add", or "Added" with fewer than 12 and one of the nine still under "already in the library": the Mac had not finished deleting. Wait a minute, check the tile is gone, run the command again. It adds only what is still missing.
+   - "Added n of 12. Not yet in the library: …": click **Add Shortcut** on each window Shortcuts opens on the Mac. If the screen was locked, run the command again.
+   - "no such file or directory": the tab is not in the project folder. Paste `cd ~/Developer/david-os`, press Return, then the command again.
+3. On the phone, open **Shortcuts** and type **DOS** in the search box. You should see each of the twelve once, and no DOS Bank on its own. If one shows twice, delete one copy on the Mac (right-click, **Delete**, **Delete**), wait a minute and look again.
+
+**On the phone: pick each changed shortcut again (5 minutes)**
+
+4. The Action Button: 4.4 step 1, pick **DOS Craving**. You should see: the text under the picture reads **DOS Craving**.
+5. The left Lock Screen control: 4.4 step 2, pick **DOS Note**. If the control still shows DOS Note, take it off with **−** and add it again: the name stays after the shortcut it named is gone. The right control (DOS Water) did not change: leave it.
+6. **Shortcuts > Automation** (bottom tab). For each card below that exists: tap the card, tap the shortcut name in the **Run** row, type **DOS**, pick the shortcut, **Done** (4.8).
+   - When Instagram Is Opened: **DOS Instagram Opened**
+   - When TikTok Is Opened: **DOS TikTok Opened**
+   - When Transaction with Any Card, if you made it: **DOS Tap**
+   - A bank card made before today ran DOS Bank, which is gone: pick that bank's own, **DOS Bank NAB**, **DOS Bank ubank**, **DOS Bank CommBank** or **DOS Bank Up**
+
+   Leave the charger, alarm and Is Closed cards: their shortcuts did not change. You should see: each card's Run row names its shortcut. The name alone proves nothing (a stale row shows it too); the tests below are the proof.
+7. Automations not made yet (4.3 step 7): row 3 (alarm), row 8 (Transaction), rows 9 and 10 (banks), one sentence each. You should see: their cards in the Automation tab.
+
+**The tests**
 
 | Min | You do | You should see |
 | --- | --- | --- |
-| 0 | Mac: 4.3 step 3 for DOS Craving, then step 1 (`scripts/build-pack.sh`) | "Added 12", and the shortcuts on the phone within a minute |
-| 3 | Phone: 4.4 step 1 (Action Button to DOS Craving), step 2 (double tap, DOS Note); 4.6 step 1 (triple tap, DOS Water) | The three settings read the shortcut names |
-| 5 | Hold the Action Button, pick a need and a strength | The banner, the timer, the card with your record. Clean lists the craving. Ten minutes later the alert; tap it, answer |
-| 6 | Double-tap the back, say one sentence, pause | "Noted." The sentence in the Inbox, Setup "DOS Note" green |
-| 7 | Triple-tap the back | A buzz, "1 bottle today", Setup "DOS Water" green |
-| 8 | Automations 3 to 7 (alarm, Instagram, TikTok), one sentence each | Five cards in the Automation tab |
-| 12 | Open Instagram, wait for the banner, pick "Just open it"; close it | The banner with minutes; Setup "App automations" green; minutes on Today |
-| 13 | Tap DOS Morning once, even tonight: an energy, Skip | A card with the day mode. Setup "DOS Morning" green |
-| 14 | Tap DOS Steps once | "Steps logged." with today's count; steps on Today. If it shows nothing, 4.3 step 9 |
-| 15 | Automation 8 (Transaction) and 9 (NAB) if time allows; ubank, CommBank, Up another night | Cards in the Automation tab |
-| 9pm | The evening alert; tap DOS Evening: Weed, Nicotine, a line or Skip | Two marks on Clean, Setup "DOS Evening" green |
+| 10 | Hold the Action Button, pick a need and a strength | The banner with that need's line, the timer, the card with your record. Clean lists the craving. Ten minutes later the alert; tap it, answer |
+| 11 | Hold the left control, say one sentence, pause | "Noted." The sentence in the Inbox |
+| 12 | Hold the right control once | A buzz, "Bottle logged. Counted on Today.", one bottle on Today |
+| 13 | Open Instagram. Pick "Just open it". Stay 20 seconds | The banner with minutes and the menu "Why?", once. No second menu after you pick (VERIFY: the 20-second guard; if a second menu comes, tell Claude Code). "No such file or directory" instead: step 6 missed this card, 4.8 |
+| 14 | Close Instagram, wait a minute, open it again | The banner and the menu again: the guard lets a real reopen through. Minutes on Today |
+| 16 | Tap DOS Morning: an energy, Skip | A card with the day mode (or "Checked in." when the server sends none), then "Steps logged." with today's count. Setup "DOS Morning" and "DOS Steps (Apple Health)" green. "No steps from Health": 4.3 step 9 |
+| 18 | Aeroplane Mode on, DOS Ping twice; Aeroplane Mode off, DOS Ping once, then once more | The third shows "Reply:" with `accepted` 3; the fourth `accepted` 1 and `duplicates` 0: the queue was cleared, not sent twice |
+| 9pm | Run DOS Evening from its tile: Weed, Nicotine, a line or Skip. (The 9pm alert opens Clean, which takes the two marks too.) | "Marked." Two marks on Clean, Setup "DOS Evening" green |
 | 10:15pm | The dock alert if the phone is off the charger; plug in | The alert, then no alert once docked |
-| 7:30am | Stop the alarm | A banner "Up at 7:31", Setup "DOS Wake" green |
-| Next purchase | Pay with the phone; the bank's alert arrives | The purchase in Money within seconds; the alert's text on Feeds |
+| 7:30am | Stop the alarm | A banner "Up at 7:31. Water, then the walk.", Setup "DOS Wake" green |
+| Next purchase | Pay with the phone; the bank's alert arrives | The purchase in Money within seconds with its amount and merchant; the alert's text on Feeds under its bank. "Tap arrived empty." or "Bank alert arrived empty.": tell Claude Code |
 
-Aeroplane Mode check, any time: triple-tap twice offline, then go online and triple-tap once: three bottles, once each, with their true times.
+### 4.8 When an automation says "No such file or directory"
+
+It means the automation's Run row points at a copy of a DOS shortcut that has been deleted. Deleting a shortcut and adding it again (4.3 step 3, 4.7) makes a new copy; the Run row keeps the old one and still shows its name.
+
+1. On the phone, open **Shortcuts**, tap **Automation** (bottom).
+2. Tap the automation that failed. The table below gives its trigger.
+3. Tap the shortcut name in the **Run** row. The list of shortcuts opens.
+4. Type **DOS** in the search box and pick the shortcut the table names.
+5. Tap **Done** (top right).
+
+You should see: the Run row naming the shortcut. Then make the trigger happen once and look for the proof in the table. If the shortcut is not in the list in step 4, it is not back in the library: on the Mac run `scripts/build-pack.sh` (4.3 step 1), wait a minute, start again at step 3. If it is listed twice: on the Mac, **Shortcuts**, right-click one of the two tiles, **Delete**, **Delete**, wait a minute, start again at step 3.
+
+**Which automation runs which shortcut.** After a shortcut is deleted and added again, pick it again in every row that names it, including the ones that have not failed yet: each fails the next time it runs.
+
+| Automation (as the card reads) | Run row | Proof after picking it again |
+| --- | --- | --- |
+| When Alarm Is Stopped | DOS Wake | Next morning: "Up at …" banner; Setup "DOS Wake" with the new time |
+| When Instagram Is Opened | DOS Instagram Opened | Open Instagram: the banner and the menu "Why?" |
+| When Instagram Is Closed | DOS Instagram Closed | Close it: the minutes on Today |
+| When TikTok Is Opened | DOS TikTok Opened | Open TikTok: the banner and the menu |
+| When TikTok Is Closed | DOS TikTok Closed | Close it: the minutes on Today |
+| When Transaction with Any Card | DOS Tap | Next tap payment: the purchase in Money |
+| When NAB sends a notification | DOS Bank NAB | Next NAB alert: its text on Feeds under NAB |
+| When ubank sends a notification | DOS Bank ubank | The same, under ubank |
+| When CommBank sends a notification | DOS Bank CommBank | The same, under CommBank |
+| When Up sends a notification | DOS Bank Up | The same, under Up |
+| When power Connects | DOS Docked | Plug in: Setup "Charger automations" with the new time |
+| When power Disconnects | DOS Undocked | Unplug: the same row |
+
+No Westpac card: its alerts stay off (5.3). If you find one, or a bank card still running the old DOS Bank, swipe it left, **Delete**, and make that bank's row in 4.3 step 7.
+
+The same fix, outside the Automation tab:
+
+| Where | Runs | How |
+| --- | --- | --- |
+| The Action Button | DOS Craving | 4.4 step 1 |
+| The left Lock Screen control | DOS Note | 4.4 step 2 |
+| The right Lock Screen control | DOS Water | 4.6 step 1 |
 
 ---
 
@@ -409,7 +486,7 @@ Worth knowing: lenders count a card's limit against your borrowing power even at
 ### 5.7 Super (5 min, once a quarter)
 
 1. Log in to UniSuper and read your balance.
-2. Double-tap the back of the phone and say: "Super balance is [amount] as at today."
+2. Lock the phone, wake the screen, hold the left Lock Screen control (DOS Note) and say: "Super balance is [amount] as at today." You should see the banner "Noted." with your sentence.
 3. While you are there, the first time: check what insurance the account includes and who your beneficiary is. Both are on the spec's protection list.
 
 ---
@@ -503,8 +580,8 @@ Do not delete `trading-platform` on Supabase or `trading-platform-app` on Vercel
 | 7:30am | Stop the alarm and get up. One tap for energy, 20 seconds of talking | Wake time and time off the phone are recorded. The morning brief arrives as you stop the alarm |
 | Morning | Walk before any app | The walk and steps are sensed |
 | Any time | A craving: hold the Action Button | The timer, the menu and the follow-up run themselves |
-| Any time | Something worth keeping: double-tap the back and talk | It is filed for you overnight |
-| Any time | Finished a bottle: triple-tap the back of the phone | |
+| Any time | Something worth keeping: hold the left Lock Screen control and talk | It is filed for you overnight |
+| Any time | Finished a bottle: hold the right Lock Screen control | The bottle on Today |
 | Paying | Tap the phone, NAB card | The purchase appears with its category and your pace |
 | 9pm | One tap for clean, 30 seconds of talking, the replay's two or three questions | Steps, apps, spending and the timeline are already there |
 | 10:15pm | Dock the phone | |
@@ -518,7 +595,8 @@ Do not delete `trading-platform` on Supabase or `trading-platform-app` on Vercel
 | --- | --- |
 | A feed is red on the Feeds screen | Open Setup. It names the step that stopped. Redo that step, or type `stuck:` in Claude Code |
 | A bank shows "as at" more than 2 days ago | In PocketSmith, open that bank's feed and reconnect it. The bank asks you to approve again |
-| The iPhone updated itself | Run the five-minute test in 4.7 |
+| The iPhone updated itself | Run the tests in 4.7 (from "Hold the Action Button" to the DOS Ping row) |
+| An automation, the Action Button or a Lock Screen control says "No such file or directory" | 4.8: pick the shortcut again |
 | No alerts arriving | **Settings > Notifications**, find the app, check it is allowed. Check no Focus is on |
 | The phone is lost or replaced | Tell Claude Code: "rotate the device key". Then redo Part 4 on the new phone |
 | Anything else | `stuck:` and what you see |

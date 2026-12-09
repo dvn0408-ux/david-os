@@ -1,11 +1,15 @@
 // POST /functions/v1/rules  {"source":"cron"}
+// Header: x-ops-secret: <ops.setting ops_secret>  (ops.call_function sends it)
+//
 // Runs nudge.tick() and sends what it queued. pg_cron calls it every minute
-// through pg_net; it is deployed with --no-verify-jwt. Idempotent: a call from
-// outside does no more than the next minute would. Brief section 11.
+// through pg_net; it is deployed with --no-verify-jwt because pg_net sends no
+// sign-in token, so the door is the x-ops-secret check: no setting, 503 and
+// nothing runs; wrong or missing header, 401. Brief section 11.
 //
 // Logs carry only counts and status codes.
 
 import postgres from "npm:postgres@3.4.7";
+import { requireOpsSecret } from "../_shared/ops_secret.ts";
 import { pushConfigured, sendOne, type Options } from "../_shared/push.ts";
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 2, idle_timeout: 20 });
@@ -30,6 +34,11 @@ function reply(status: number, body: unknown): Response {
   });
 }
 
+async function readSetting(key: string): Promise<string | null> {
+  const [row] = await sql<{ value: string }[]>`select value from ops.setting where key = ${key}`;
+  return row?.value ?? null;
+}
+
 // A craving follow-up is worthless after ten minutes; the dock alert after twenty.
 function options(ruleKey: string): Options {
   if (ruleKey === "N6") return { ttl: 600, urgency: "high" };
@@ -38,9 +47,11 @@ function options(ruleKey: string): Options {
 }
 
 Deno.serve(async (req) => {
-  if (req.method !== "POST") return reply(405, { error: "method_not_allowed" });
-
   try {
+    const refused = await requireOpsSecret(req, () => readSetting("ops_secret"));
+    if (refused) return refused;
+    if (req.method !== "POST") return reply(405, { error: "method_not_allowed" });
+
     const [{ t }] = await sql<{ t: unknown }[]>`select nudge.tick() as t`;
     if (!pushConfigured()) return reply(503, { error: "push_not_configured", tick: t });
 

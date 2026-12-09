@@ -12,6 +12,7 @@ import { Empty, Legend, Notice, Num, Row, Rows, Screen, Section, Stale, clock, d
 import { createClient } from "@/lib/supabase/server";
 import { markOpened, param, type Params } from "@/lib/opened";
 import { QuickActions, Sheets, type SheetName } from "./TodayClient";
+import { CashQuestion, type Question } from "./clean/CleanClient";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +61,22 @@ type Block = {
   tier: TierName;
 };
 type NowCard = { kind: string; title: string; body: string; url: string; block_id?: string };
+// The clean count, the same numbers Clean shows (app._clean).
+type CleanCount = {
+  quit: { started: boolean; source: string; last_use_at: string | null; day1: string | null; tier: TierName };
+  day1: string | null;
+  pre_quit: boolean;
+  days_to_quit: number;
+  day: number | null;
+  day_tier: TierName;
+  confirmed: number;
+  confirmable: number;
+  confirmed_tier: TierName;
+  slipped_today: boolean;
+  last_slip: { at: string; day: string } | null;
+  open_days: string[];
+  ask: { day: string; question: string } | null;
+};
 
 type Summary = {
   day_key: string;
@@ -78,10 +95,12 @@ type Summary = {
   clean_today?: CleanToday;
   blocks?: Block[];
   now_card?: NowCard;
+  clean?: CleanCount;
+  questions?: Question[];
 };
 
 // app.clean_summary: only the keys this screen reads.
-type CleanSummary = { days_to_quit: number; days_clean: number; today: { weed: boolean | null; vape: boolean | null } };
+type CleanSummary = CleanCount & { today: { weed: boolean | null; vape: boolean | null } };
 
 // app.money_summary (DB2). Read for one line; absent until its migration lands.
 type MoneySummary = {
@@ -102,7 +121,6 @@ type Timeline = {
   unknown_gaps: { start_at: string; end_at: string }[];
 };
 
-const quitDate = "2026-12-15";
 const aud = new Intl.NumberFormat("en-AU", { style: "currency", currency: "AUD" });
 
 function brisbaneHour(d: Date): number {
@@ -157,7 +175,9 @@ export default async function Today({ searchParams }: { searchParams: Promise<Pa
 
   const now = new Date();
   const hour = brisbaneHour(now);
-  const before = s ? s.day_key < quitDate : true;
+  // The quit date is the server's (a quit.started line, else its default), never a constant here.
+  const count: CleanCount | undefined = s?.clean ?? c ?? undefined;
+  const before = count ? count.pre_quit : true;
   const dayKey = s?.day_key ?? "";
   const sheet: SheetName | null = param(params, "checkin") ? "checkin" : param(params, "water") ? "water" : null;
 
@@ -167,16 +187,34 @@ export default async function Today({ searchParams }: { searchParams: Promise<Pa
   const steps = s?.steps;
   const water = s?.water;
   const cleanToday = s?.clean_today ?? (c ? { ...c.today, tier: (c.today.weed === null && c.today.vape === null ? "unmeasured" : "self_reported") as TierName } : undefined);
-  const card = s?.now_card ?? fallbackCard(s, before);
+  const card = s?.now_card ?? fallbackCard(s, count);
+  const questions = s?.questions ?? [];
 
   /* Clean row */
   const marks = cleanToday ? [cleanToday.weed, cleanToday.vape] : [null, null];
-  const cleanState = marks.some((x) => x === false) ? "bad" : marks.every((x) => x === true) ? "ok" : hour >= 20 || hour < 4 ? "warn" : "muted";
+  const cleanState = before ? "muted" : marks.some((x) => x === false) ? "bad" : marks.every((x) => x === true) ? "ok" : hour >= 20 || hour < 4 ? "warn" : "muted";
+  const confirmedText = count && !before ? ` · ${count.confirmed} of ${count.confirmable} confirmed` : "";
   const markWord = (v: boolean | null) => (v === true ? "clean" : v === false ? "slipped" : "not marked");
-  const cleanMeta = cleanToday
-    ? `Weed ${markWord(cleanToday.weed)} · nicotine ${markWord(cleanToday.vape)}`
-    : "The ledger holds no marks for today";
-  const cleanTrailing = c ? (before ? `${c.days_to_quit} day${c.days_to_quit === 1 ? "" : "s"} to go` : `${c.days_clean} day${c.days_clean === 1 ? "" : "s"}`) : undefined;
+  const cleanMeta = before
+    ? count?.quit.started
+      ? "Last one done. Nothing to mark before Day 1"
+      : "Quit not started: nothing to mark yet"
+    : (cleanToday
+        ? `Tonight: weed ${markWord(cleanToday.weed)} · nicotine ${markWord(cleanToday.vape)}`
+        : "The ledger holds no marks for today") + confirmedText;
+  const cleanTrailing = !count
+    ? undefined
+    : count.slipped_today && count.last_slip
+      ? `back on since ${clock(count.last_slip.at)}`
+      : before
+        ? count.quit.started
+          ? "Day 1 at 4am"
+          : count.day1
+            ? `${count.days_to_quit} day${count.days_to_quit === 1 ? "" : "s"} to go`
+            : undefined
+        : count.day != null
+          ? `Day ${count.day}`
+          : undefined;
 
   /* Morning anchor row */
   const wake = night?.wake_at ?? null;
@@ -203,13 +241,20 @@ export default async function Today({ searchParams }: { searchParams: Promise<Pa
   const modeNote = !morning
     ? "The server has no day mode yet"
     : morning.forced_survival
-      ? `Forced by under 6 h off the phone (${night?.off_phone_minutes != null ? minutesText(night.off_phone_minutes) : "unmeasured"})`
+      ? `Forced by under 6 h off the charger and off TikTok and Instagram (${night?.off_phone_minutes != null ? minutesText(night.off_phone_minutes) : "unmeasured"})`
       : morning.defaulted
         ? "Defaulted: no morning check-in yet"
         : `From the check-in at ${clock(morning.checkin_at!)}, energy ${morning.energy}`;
 
   /* Next action */
   const next: NextAction = nextFor(card, s, before);
+  const quitLine = !count
+    ? null
+    : !count.quit.started
+      ? `Quit not started. When the last one is done, tap Last one done on Clean, or tell Claude.${count.day1 ? ` Until then the quit date is ${dayText(count.day1)}.` : ""}`
+      : before
+        ? `Last use ${clock(count.quit.last_use_at!)}. Day 1 starts at 4am.`
+        : null;
 
   return (
     <Screen
@@ -233,16 +278,27 @@ export default async function Today({ searchParams }: { searchParams: Promise<Pa
         <p className="mt-1 text-[15px] leading-snug text-muted">{card.body}</p>
         <p className="mt-2 text-[15px] font-medium text-accent">Open ›</p>
       </Link>
-      {before && s?.now_card && card.kind !== "craving" && (
+      {before && quitLine && card.kind !== "craving" && (
         <p className="mt-3 text-[15px] leading-snug text-muted">
-          Quit date Tuesday 15 December. The craving button is live: hold the Action Button to test it.
+          {quitLine} <Link href="/clean#quit" className="text-accent">Clean ›</Link>
         </p>
+      )}
+
+      {/* Open questions (the cash check): one tap each */}
+      {questions.length > 0 && (
+        <Section title="Questions" aside={<span id="questions">{questions.length}</span>}>
+          <div className="divide-y divide-line">
+            {questions.map((q) => (
+              <CashQuestion key={q.id} q={q} />
+            ))}
+          </div>
+        </Section>
       )}
 
       {/* The three non-negotiables */}
       <Section title="Non-negotiables">
         <Rows>
-          <Row title="Clean" meta={cleanMeta} tier={cleanToday?.tier ?? "unmeasured"} trailing={cleanTrailing} state={cleanState} href="/clean" />
+          <Row title="Clean" meta={cleanMeta} tier={count && !before ? count.day_tier : cleanToday?.tier ?? "unmeasured"} trailing={cleanTrailing} state={count?.slipped_today ? "bad" : cleanState} href="/clean" />
           <Row
             title="Morning anchor"
             meta={morningMeta}
@@ -267,7 +323,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<Pa
         <div className="grid grid-cols-2 gap-x-4">
           <Num label="Mode" value={modeWord} tier={morning?.mode_tier ?? "unmeasured"} href="/?checkin=1" size="lg" />
           <Num
-            label="Off the phone last night"
+            label="Off the charger last night"
             value={night?.off_phone_minutes != null ? minutesText(night.off_phone_minutes) : null}
             tier={night?.tier ?? "unmeasured"}
             href="/timeline?day=today"
@@ -337,8 +393,8 @@ export default async function Today({ searchParams }: { searchParams: Promise<Pa
 /* --------------------------------------------------------------- Helpers */
 
 // When the server has no Now card yet, keep the old behaviour: the open
-// craving first, else the quit-date line.
-function fallbackCard(s: Summary | null, before: boolean): NowCard {
+// craving first, else the quit line.
+function fallbackCard(s: Summary | null, count: CleanCount | undefined): NowCard {
   if (s?.open_craving) {
     return {
       kind: "craving",
@@ -347,9 +403,17 @@ function fallbackCard(s: Summary | null, before: boolean): NowCard {
       url: `/clean?craving=${s.open_craving.id}`,
     };
   }
-  return before
-    ? { kind: "quiet", title: "Quit date Tuesday 15 December.", body: "The craving button is live: hold the Action Button to test it.", url: "/clean" }
-    : { kind: "clean_tap", title: "Mark today clean.", body: "Or hold the Action Button when a craving comes.", url: "/clean" };
+  if (!count || !count.quit.started) {
+    return {
+      kind: "quiet",
+      title: count?.day1 ? `Quit date ${dayText(count.day1)}.` : "Quit not started.",
+      body: "When the last one is done, tap Last one done on Clean.",
+      url: "/clean#quit",
+    };
+  }
+  return count.pre_quit
+    ? { kind: "quiet", title: "Day 1 starts at 4am.", body: "Hold the Action Button when a craving comes.", url: "/clean" }
+    : { kind: "clean_tap", title: "Tonight: clean so far?", body: "Or hold the Action Button when a craving comes.", url: "/clean" };
 }
 
 function nextFor(card: NowCard, s: Summary | null, before: boolean): NextAction {
@@ -360,6 +424,10 @@ function nextFor(card: NowCard, s: Summary | null, before: boolean): NextAction 
       return { label: "Open Clean", href: card.url };
     case "clean_tap":
       return { label: "Mark today on Clean", href: card.url };
+    case "confirm":
+      return { label: `${card.title} Answer on Clean`, href: card.url };
+    case "question":
+      return { label: "Answer the cash question", href: "/#questions" };
     case "checkin":
       return { label: "Morning check-in", href: card.url };
     case "water":

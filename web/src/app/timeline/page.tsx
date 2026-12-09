@@ -41,7 +41,7 @@ type Timeline = {
 type Item = { kind: "segment"; seg: Segment; at: number } | { kind: "gap"; gap: Gap; at: number };
 
 const typeWord: Record<string, string> = {
-  off_phone: "off the phone",
+  off_phone: "off the charger",
   charger: "on the charger",
   walk: "walk",
   gym: "gym",

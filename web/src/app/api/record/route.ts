@@ -3,15 +3,35 @@
 // slip, a want, a spend judgement, a plan block. Same origin, so the session
 // cookie makes it his. The shape is checked here before app.record checks it
 // again against the registered JSON schema; the kinds and limits below mirror
-// 20261208083100_event_kinds.sql. The payload is never logged.
+// 20261208083100_event_kinds.sql and 20261209220000_clean_model.sql. The
+// payload is never logged.
+//
+// Every payload also carries "client": iphone, mac or other, read from the
+// request's user agent (night rule 16). Only lines written from the iPhone
+// count as the phone in hand; the server's schemas accept the key on every
+// kind the app writes.
 
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/opened";
+import { isCalendarDay } from "@/lib/days";
 
 const needs = ["calm", "escape", "stimulation", "bored", "reward"];
-const substances = ["weed", "vape"];
-const slipSubstances = ["weed", "vape", "other"];
+const substances = ["weed", "vape", "both"];
+const slipSubstances = ["weed", "vape", "other", "unknown"];
+const cashAnswers = ["food", "gift", "ellie", "other", "pen"];
+const isoTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}:\d{2})$/;
+
+type ClientName = "iphone" | "mac" | "other";
+
+// The device that wrote the line, from its user agent. An installed web app
+// on the iPhone reports "iPhone"; Safari on the Mac reports "Macintosh".
+function clientOf(ua: string | null): ClientName {
+  if (!ua) return "other";
+  if (/\b(iPhone|iPod)\b/.test(ua)) return "iphone";
+  if (/\bMacintosh\b|\bMac OS X\b/.test(ua) && !/\biPad\b/.test(ua)) return "mac";
+  return "other";
+}
 const feelings = ["bored", "stressed", "flat", "lonely", "anxious", "restless", "wired", "calm", "focused", "good"];
 const wantOutcomes = ["bought", "skipped"];
 
@@ -22,8 +42,10 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
+// A real calendar day. Date.parse rolls 2026-02-30 over to 2 March, so it
+// cannot judge one; lib/days.ts rebuilds the day and compares (seventh pass).
 function isDate(v: unknown): v is string {
-  return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+  return isCalendarDay(v);
 }
 
 function isText(v: unknown, max: number, min = 0): v is string {
@@ -66,6 +88,7 @@ function validate(kind: string, p: Clean): Clean | null {
         if (!isDate(p.date)) return null;
         out.date = p.date;
       }
+      if (!optText(p, out, "via", 40)) return null;
       return out;
     }
     case "craving.logged": {
@@ -81,7 +104,37 @@ function validate(kind: string, p: Clean): Clean | null {
       if (!optText(p, out, "what", 2000)) return null;
       if (!optText(p, out, "need", 100)) return null;
       if (!optText(p, out, "next_time", 500)) return null;
+      if (!optText(p, out, "via", 40)) return null;
+      // The day a slip lands on when its time is not known (a past day answered "Slipped").
+      if (p.date !== undefined) {
+        if (!isDate(p.date)) return null;
+        out.date = p.date;
+      }
       return out;
+    }
+    case "slip.corrected": {
+      if (!isUuid(p.slip_id)) return null;
+      const out: Clean = { slip_id: p.slip_id };
+      if (!optText(p, out, "reason", 500)) return null;
+      return out;
+    }
+    case "quit.corrected": {
+      // Voids the "Last one done" line it names (eighth pass).
+      if (!isUuid(p.quit_id)) return null;
+      const out: Clean = { quit_id: p.quit_id };
+      if (!optText(p, out, "reason", 500)) return null;
+      return out;
+    }
+    case "quit.started": {
+      // The last use, a time with its offset, never in the future.
+      if (typeof p.last_use_at !== "string" || !isoTime.test(p.last_use_at)) return null;
+      const t = Date.parse(p.last_use_at);
+      if (Number.isNaN(t) || t > Date.now() + 5 * 60_000) return null;
+      return { last_use_at: p.last_use_at };
+    }
+    case "cash.explained": {
+      if (!isUuid(p.txn_event_id) || typeof p.answer !== "string" || !cashAnswers.includes(p.answer)) return null;
+      return { txn_event_id: p.txn_event_id, answer: p.answer };
     }
     case "checkin.morning": {
       if (!isInt(p.energy, 1, 5)) return null;
@@ -158,8 +211,9 @@ export async function POST(req: Request) {
     if (Number.isNaN(t) || t > Date.now() + 60_000) return bad;
     occurredAt = new Date(t).toISOString();
   }
-  const payload = validate(body.kind, body.payload);
-  if (!payload) return bad;
+  const valid = validate(body.kind, body.payload);
+  if (!valid) return bad;
+  const payload: Clean = { ...valid, client: clientOf(req.headers.get("user-agent")) };
 
   const supabase = await createClient();
   const args: Record<string, unknown> = {
