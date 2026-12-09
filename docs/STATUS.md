@@ -39,14 +39,6 @@ Updated 9 December 2026, 5:35pm, by Claude Code during session three. Rewritten 
 | Mon 14 Dec | 6pm re-check. Devices leave the house |
 | 16 to 19 Dec | PocketSmith, bank-alert capture rate, three-sighting matching, Timeline, Setup proof, design round and photo tour |
 
-## Waiting on David
-
-0. Wednesday morning, at the Mac, unlocked: `scripts/build-pack.sh` in the Terminal tab (adds DOS Craving, DOS Docked, DOS Undocked; click Add Shortcut if asked). Then on the phone: RUNBOOK 4.4 step 1 (Action Button), 4.3 step 7 (the two charger automations), and the craving test in 4.3. If a Keychain dialog about the Supabase CLI is open on the Mac, allow it: it is the CLI's own saved database password.
-1. Christmas week (every event 20 to 28 December: who, where, drinking or not, how he gets home), by Thursday 17 December. Quit week evenings (15 to 21 December) when he knows them.
-2. Goodlife's reply confirming the NAB card; the card behind Apple Pay for Vodafone (Wallet). nib health insurance decision on Monday 2 February.
-3. Broker names for the 22 December decision.
-4. Monday 14 December evening: runbook 1.4, 1.5 and 6.6 (Screen Time, Home Screen strip, devices leave the house).
-
 ## Done so far
 
 - 8 Dec: handover committed. Private repository `david-os` on GitHub (`dvn0408-ux`). Session-one questions answered and recorded in DECISIONS.
