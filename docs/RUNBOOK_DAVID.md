@@ -550,7 +550,7 @@ Every device, charger, pen and accessory leaves the house the night before, not 
 | 7.3 | Broker decision by 22 December | Open Pepperstone and CMC demo accounts and run the 10 checks in the spec, under "Broker decision" | 60, over the week |
 | 7.4 | Request to the trading platform | Carry `docs/requests/trading-platform-summary.md` to your trading platform's build agent, the way you carry review files now | 2 |
 | 7.5 | Why vault | A photo of your parents, one line on what they gave up, a short letter to yourself in December 2027. Keep them in a Notes folder until the app takes them in slice 2 (due 5 January) | 15 |
-| 7.6 | The TV in the bedroom | Move it, or buy a timer plug (about $20) set to cut power at 10:15pm | 5 |
+| 7.6 | The TV in the bedroom | Decided 9 Dec: no timer plug. You turn it off at 10:15pm | 0 |
 | 7.7 | PlayStation, when it is back | Set it up in a room that is not the bedroom. Decide the weekly hours before it is plugged in and tell Claude Code | 5 |
 | 7.8 | Two-step sign-in on the accounts that hold the system | Your Google account (it receives the app's sign-in codes), GitHub, Supabase and Vercel: open each one's security settings and turn on two-factor authentication, with a passkey where offered. On the Mac: **System Settings > Privacy & Security > FileVault**, on | 15 |
 
@@ -610,5 +610,4 @@ Do not delete `trading-platform` on Supabase or `trading-platform-app` on Vercel
 | Supabase, the new project | About US$10 a month |
 | PocketSmith | About A$15 a month. Confirm at sign-up |
 | App hosting on Vercel | Expected to be free. Claude Code confirms |
-| Timer plug, if you choose it | About $20, once |
 | Closing Westpac before 11 January | Saves about $450 |

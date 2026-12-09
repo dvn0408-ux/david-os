@@ -19,3 +19,4 @@ phone/build/
 
 # David's own files that never leave the Mac
 private/
+.work/

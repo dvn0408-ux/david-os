@@ -8,7 +8,6 @@ Every open decision is here, each with a default. If David has not answered by t
 | --- | --- | --- |
 | 9 | Replacements offered for each craving need | The spec's menu: calm (walk, music, shower, slow breathing), escape (book, podcast walk, a project), stimulation (gym, a hard problem, a sales call), bored (the next-thing list), reward (the reward ladder) |
 | 10 | Score weights | The table in the brief, section 10. Clean is 25 of 100 |
-| 12 | The look: its own identity, or the trading platform's visual system? | Its own identity, the same design laws |
 
 ## Slice 1b
 
@@ -29,10 +28,8 @@ Every open decision is here, each with a default. If David has not answered by t
 
 | # | Question | Default |
 | --- | --- | --- |
-| 28 | Trading pot size and currency | US$10k, a USD account, funded from income only |
 | 29 | Risk per trade, daily and monthly loss limits | 1%, 2%, 6% |
 | 30 | Belief audit candidates | He confirms, rejects or rewrites the five in the spec |
-| 31 | Identities to track votes for | Not a smoker, athlete, disciplined, trader, reader, good son |
 | 32 | Instant filing of voice notes with a paid API key? | No. The scheduled run files them |
 | 33 | When to build the shared tracker with Ellie | After slice 3 |
 
@@ -40,5 +37,4 @@ Every open decision is here, each with a default. If David has not answered by t
 
 | # | Question | Note |
 | --- | --- | --- |
-| 34 | The final name | "David OS" is a placeholder |
 | 35 | A GP mental health plan | Optional task in the spec |

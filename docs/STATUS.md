@@ -1,25 +1,31 @@
 # Status
 
-Updated 8 December 2026, 11:25pm, by Claude Code at the end of session two. Rewritten at the end of every session.
+Updated 9 December 2026, 5:35pm, by Claude Code during session three. Rewritten at the end of every session.
 
-**Nothing new proven on the phone tonight.** The server side of the quit-week path is live and the installed app has a Clean screen, but the three new shortcuts (DOS Craving, DOS Docked, DOS Undocked) could not be added to the library because the Mac's screen was locked, and no craving has been logged. Wednesday morning's first job is one command and a five-minute phone test.
+**On the phone today, proven:** craving button v1 (Action Button, works locked and offline, the plan line shown before the strength, line in the ledger at 2:25pm, the 10-minute check-in sent 2:36pm); the wake automation fixed (its Input was empty) and proven by a test alarm at 3:02pm; Shortcuts Advanced settings on (no delete pop-ups). **The app's screens were rejected by David at 4pm** ("worst I've seen", "where are the eight areas, the money"): a full rebuild of the whole app is under way and nothing on the phone changes until he picks a design from pictures.
 
 | | |
 | --- | --- |
-| Served on David's phone | The installed app (now with Clean, the craving follow-up card and the clean tap), alerts, and the pack: DOS Ping writes a real ledger line, online or offline |
-| Days lived on the system | 0 (quit date 15 December) |
-| Events a day | 7 yesterday, all test lines; 0 real lines yet |
-| Nudges acted on | 0. The first rule-sent alert will be the dock alert at 10:15pm Wednesday |
-| Current slice | 1, "The ledger is alive", due Sunday 13 December |
-| Next | Wednesday: add the three shortcuts (`scripts/build-pack.sh`), the Action Button, the two charger automations by hand, the craving test with its 10-minute alert. Then the Setup proof for the tick and the remaining reviewer items |
+| Served on David's phone | The installed app (old screens), alerts, the pack (craving button v1, wake, charger, Instagram and TikTok, note, water, morning, steps). Not yet proven: Apple Pay taps (Wallet automation Input is Transaction, correct; waiting for a real tap), bank alerts, DOS Evening |
+| Days lived on the system | 0. Quit starts when the pen runs out (tonight or tomorrow); David says the time, Claude writes it with `ops.record_quit_start(last_use_at)` |
+| Events a day | about 150 real lines today, mostly app opens |
+| Nudges acted on | 1 (craving check-in, 8:15am) |
+| Live on the server | Migrations to 20261209240000 applied and repaired: night rule, clean model, money fixes, day layer (morning card 9:00, 9pm plan, four window warnings days 1 to 14, Friday dinner alert 6:45pm with N1 held to 11:30pm, weekend plans, push cap 4), Clean headline (total clean days, answered N of N, weed and nicotine runs, out list, reward menu), slip times from the form. Functions rules, pull-pocketsmith, ingest, push-send deployed with the x-ops-secret door (401 proven). Web deployed. 1,485 database checks pass. Commit 9afbdaf pushed |
+| Next | 1. The rebuild workflow finishes (below) and David picks from the pictures. 2. Build in stages, quit-week screens first, each through hostile review and a visual check before it reaches him. 3. Tonight: test alert under Sleep Focus at 10:20pm (T1) and the button after 10:15pm (T4b) |
 
-**Live on the server since 11:05pm.** Rules are rows (`nudge.rule`: N1 dock alert, N6 craving follow-up). `pg_cron` calls the `rules` function every minute through `pg_net`; every run so far answered 200 and `ops.setting rules_last_tick` moves each minute. `app.record` lets the app write clean marks and craving verdicts as the device `app`. `ledger.reply` gives the phone its craving card (why line, replacements, record). `app.clean_summary` feeds the Clean screen. 124 database checks pass (42 ledger, 22 app, 60 nudge), each rule with a known-bad fixture. A hostile review by fresh agents raised 24 findings; the ones that matter for the quit week are fixed (streak ends on a same-day slip; a dock before 9pm counts; marks count for the day they name; stale alerts retired, never sent late; alerts only to the owner; the cron fails loudly when unset). Left for Thursday: tier legend on screens, numbers that open their ledger lines, the Setup step for the tick, the pack's device VERIFYs below.
+**The rebuild (running at 5:35pm).** Workflow run `wf_79a105f2-2ec`, script `~/.claude/projects/-Users-dvn-Developer-david-os/16505012-61f1-4a88-a014-f76c1c017b66/workflows/scripts/david-os-rebuild-design-wf_79a105f2-2ec.js`, journal in the same project folder under `subagents/workflows/wf_79a105f2-2ec/journal.jsonl`. Resume with Workflow `{scriptPath, resumeFromRunId: "wf_79a105f2-2ec"}`; finished agents replay from cache. Stages: Understand (done: inventory.md, david.md, references.md, code.md), Map (done: MAP.md, 43 screens, phone and Mac), Design (three directions: instrument, living, editorial-pro), Judge (three lenses), Break, Final (final/shots/sheet.png, final/SYSTEM.md, final/BUILD_PLAN.md). Outputs in the scratchpad `rebuild/` folder, copied every 5 minutes to `.work/rebuild/` in the project (git-ignored, durable). `LIVE_STATE.md` there is the brief every agent reads, including David's phone-and-laptop rule. Then: send David the contact sheet, he picks, build from BUILD_PLAN.md.
 
-**Lessons tonight.** `supabase db push` and `supabase start` read the database password from the macOS Keychain and hang on a Keychain prompt in Claude's shell; the migrations were applied with `supabase db query --linked -f <file>` and recorded with `supabase migration repair --status applied`, and the checks ran in a plain `supabase/postgres` container (the stack's `auth.uid()` and `auth.users.email_confirmed_at` shimmed in). Shortcuts cannot import a file while the screen is locked. A shortcut file cannot carry an automation: bet 4's second half fails by evidence (no trigger key exists in the file format; triggers are rows in the Shortcuts database), so the charger automations are made by hand once.
+**Lessons today.** Re-adding a signed shortcut never offers Replace (adds "Name 1"); from pack v2, triggered shortcuts become frozen stubs that run a body. Automations wrapping "Run Shortcut" need their Input set. Never put screens live without looking at them on a phone first; look at the live app in David's signed-in Chrome instead of asking him for screenshots. Do not ask him again what DECISIONS already holds.
 
-**VERIFY on the phone (Wednesday).** The Choose from Menu and Start Timer actions as generated; the intensity arriving as a number, not a string; the craving card after a logged craving; the reply card's If on a null `show`; that a hand-made charger automation runs DOS Docked with the screen locked; the N6 push at +10 minutes; the dock alert at 10:15pm if the phone is off the charger.
+**Reviewer's fixes still open:** Setup's browser checks fail on the Mac; the pre-quit cash question (LA ATM, 6 Dec) shows; the 3:02pm test alarm counts as the wake; raw bank strings and fake 4:00am times on Money; raw kind names on the Timeline. All are fixed by the rebuild, not patched.
 
-**Reviewer's fixes still open** (from the 8 December reviews): Setup steps 2 and 3 on server evidence; error states for the Setup rpc; a Setup step for the rules tick (red when `rules_last_tick` is older than three minutes); the tier legend and "everything opens" on Clean and Today; tests for a revoked device in `setup_status`; the pack's battery level once its rendering is proven.
+## Waiting on David
+
+0. Tonight: 10:20pm on the charger, Setup, Send a test alert, lock the phone, check it shows under Sleep Focus. After 10:15pm, one Action Button press: the night line shows, nothing rings.
+1. When the pen runs out: the time, in chat.
+2. nib: change its payment card from Westpac to NAB before the Westpac closure (he will do it later).
+3. Pick the design from the pictures when they arrive.
+4. Christmas plans: he tells Claude when known. Do not ask.
 
 ## Build order (decided 8 December, so the 14 December gate passes)
 
